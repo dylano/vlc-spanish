@@ -1081,7 +1081,8 @@
         "reflexive": false,
         "regular": false,
         "irregularYo": "hago",
-        "participle": "hecho"
+        "participle": "hecho",
+        "future": "haré"
       },
       "forms": {
         "yo": "hago",
@@ -1134,7 +1135,8 @@
       "verb": {
         "reflexive": false,
         "regular": false,
-        "irregularYo": "salgo"
+        "irregularYo": "salgo",
+        "future": "saldré"
       },
       "forms": {
         "yo": "salgo",
@@ -1178,7 +1180,8 @@
         "reflexive": false,
         "regular": false,
         "stemChange": "e→ie",
-        "irregularYo": "tengo"
+        "irregularYo": "tengo",
+        "future": "tendré"
       },
       "forms": {
         "yo": "tengo",
@@ -1270,7 +1273,8 @@
       "verb": {
         "reflexive": false,
         "regular": false,
-        "stemChange": "e→ie"
+        "stemChange": "e→ie",
+        "future": "querré"
       },
       "forms": {
         "yo": "quiero",
@@ -3925,11 +3929,20 @@
     {
       "id": "luego",
       "es": "luego",
-      "en": ["then", "later", "afterwards"],
+      "en": ["later on", "then", "later", "afterwards"],
       "pos": "adv",
-      "notes": "'Hasta luego' is see you later.",
+      "notes": "Then as the next step: primero como, luego salgo. 'Hasta luego' is see you later.",
       "tags": ["time"],
       "added": "2026-09-21"
+    },
+    {
+      "id": "entonces",
+      "es": "entonces",
+      "en": ["then", "so", "at that time", "in that case"],
+      "pos": "adv",
+      "notes": "Then as so or at that time: entonces, ¿vamos? Then as the next step is luego.",
+      "tags": ["time"],
+      "added": "2026-11-28"
     },
     {
       "id": "ya",
@@ -5381,7 +5394,8 @@
         "reflexive": false,
         "regular": false,
         "irregularYo": "pongo",
-        "participle": "puesto"
+        "participle": "puesto",
+        "future": "pondré"
       },
       "forms": {
         "yo": "pongo",

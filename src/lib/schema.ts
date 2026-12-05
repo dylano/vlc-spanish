@@ -143,6 +143,13 @@ export const verbEntrySchema = z.object({
      * word's (hacer la cama → hecho la cama), so it needs none of its own.
      */
     participle: nonEmpty.optional(),
+    /**
+     * The futuro simple, yo form, stored only where it breaks the rule of
+     * infinitive + é: tendré, haré, saldré, pondré, querré. The other persons
+     * swap the é for their ending. A multi-word verb takes its first word's
+     * (salir del trabajo → saldré del trabajo), so it needs none of its own.
+     */
+    future: nonEmpty.optional(),
   }),
   forms: z
     .object({

@@ -83,8 +83,8 @@ src/lib/          pure logic, no React, thoroughly tested
   random.ts         seedable shuffle
   sentences/        sentence frames: renderer and checks (frames.ts), gaps (gap.ts), mistakes
                     (mistake.ts), translations (translate.ts), Spanish verb forms (conjugate.ts:
-                    the present, participles and the pretérito perfecto), English inflection
-                    (english.ts, past participles included)
+                    the present, participles, the pretérito perfecto and the futuro simple),
+                    English inflection (english.ts, past participles and "will" included)
   dates.ts          ISO calendar-date maths in whole local days
   slug.ts           stable entry ids
 src/
@@ -553,8 +553,12 @@ the deployed site has no endpoint that writes words at all.
    `verb.participle` (_hecho, visto, vuelto, escrito, puesto_): the validator knows the common
    ones (`IRREGULAR_PARTICIPLES` in `conjugate.ts`) and fails without it, since the -ado/-ido rule
    would teach _hacido_. A phrase built on a verb (_hacer la cama_) takes that verb's participle
-   and stores none. Read `vp run render:perfect` after adding verbs: every verb's
-   pretérito perfecto, Spanish and English, one line each. The same script runs first in the Netlify build, so a file
+   and stores none. The futuro simple works the same way: a verb whose futuro is irregular stores
+   its yo form as `verb.future` (_tendré, haré, saldré, pondré, querré_), the validator knows the
+   common ones (`IRREGULAR_FUTURES`) and fails without it, since the infinitive + é rule would teach
+   _teneré_, and a phrase (_salir del trabajo_) takes its verb's. Read `vp run render:perfect` and
+   `vp run render:future` after adding verbs: every verb's pretérito perfecto and futuro simple,
+   Spanish and English, one line each. The same script runs first in the Netlify build, so a file
    that does not validate fails the deploy rather than reaching the app. `vp test` also parses the
    bundled file.
 
@@ -744,6 +748,7 @@ vp run render:frames -- --per 12           # sample sentences from every frame
 vp run render:frames -- --frame days-routine --per 40
 vp run render:frames -- --grammar preterito-perfecto  # one grammar point
 vp run render:perfect                      # every verb's pretérito perfecto, Spanish and English
+vp run render:future                       # every verb's futuro simple, Spanish and English
 ```
 
 The validator catches structural problems; only reading `render:frames` output catches sentences
@@ -807,6 +812,20 @@ takes its frames from `sessionFrames` (in `frames.ts`), which keeps the perfecto
 ticked, whatever `tense=` the URL carries. `perfecto.test.ts` builds sessions of every kind (General,
 each sentence exercise, Problem words, due-only) and More like this with it off, and checks that
 none has a perfecto frame or any _haber_ + participle in its Spanish.
+
+**Futuro simple (in progress).** A second opt-in tense, built the same way as the perfecto
+(_mañana comeré paella_). The conjugation: `future` gives a verb's yo form (a stored
+`verb.future` where it is irregular, else the infinitive + é, an -ír losing its accent: _reiré_;
+a phrase takes its first verb's), and `futureForm` swaps the é for each person's ending, the same
+for -ar, -er and -ir, with a reflexive pronoun first and the rest of a phrase after (_me levantaré_,
+_harán la cama_, _tendrás que_). _Gustar_ is left to the frames (_me gustará_). English is
+`futureVerb` and `negateFutureVerb` ("will brush her teeth", "won't have lunch"); _will_ never
+changes with the person. Still to come: frames using only the time phrases the class knows
+(_mañana, pronto, luego, después_, _la semana que viene_, _el próximo lunes_, _esta noche_, _este fin
+de semana_), the grading, an opt-in under Verb Tenses in Settings, a pill on Custom practice, an
+equal share of General practice for each ticked tense (a third each with both), and a Futuro line
+in the Dictionary's conjugation dialog for everyone, marking the irregular ones (decided
+2026-12-05).
 
 ## Fill in the Blank
 
