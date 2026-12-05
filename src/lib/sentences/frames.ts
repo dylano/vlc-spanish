@@ -1,10 +1,12 @@
 import { z } from "zod";
 import { POS, type AdjEntry, type Entry, type NounEntry, type VerbEntry } from "../schema.ts";
-import { perfectForm, verbForm } from "./conjugate.ts";
+import { futureForm, perfectForm, verbForm, type VerbTense } from "./conjugate.ts";
 import {
   baseVerb,
+  futureVerb,
   indefiniteArticle,
   inflectVerb,
+  negateFutureVerb,
   negatePerfectVerb,
   negateVerb,
   participleGloss,
@@ -115,8 +117,12 @@ export const slotSchema = z.discriminatedUnion("kind", [
      * (he comido, me he levantado). Its English is the present perfect, and
      * {v:aux} and {v:pp} give "have" and "eaten" apart, for what English puts
      * between them: "I have already eaten", "Have you eaten yet?".
+     *
+     * Or the futuro simple: comeré, me levantaré. Its English is will and the
+     * bare verb, which {v:aux} and {v:base} give apart for a question: "Will
+     * you {v:base} tomorrow?".
      */
-    tense: z.enum(["perfecto"]).optional(),
+    tense: z.enum(["perfecto", "futuro"]).optional(),
     /**
      * Which English gloss to say, for a verb whose first one does not fit:
      * comer is first "to have lunch", so "I have eaten the bread" asks for "to
@@ -150,16 +156,15 @@ export const frameSchema = z.object({
 export type Frame = z.infer<typeof frameSchema>;
 
 /** The tenses sentences practise. The present is every student's; the rest are opted into. */
-export const TENSES = ["presente", "perfecto"] as const;
+export const TENSES = ["presente", "perfecto", "futuro"] as const;
 export type Tense = (typeof TENSES)[number];
 
-/** A frame's tense: the perfecto if any of its verbs is in it, else the present. */
+/** A frame's tense: the tense of its verbs if any is beyond the present, else the present. */
 export function frameTense(frame: Frame): Tense {
-  return Object.values(frame.slots).some(
-    (slot) => slot.kind === "verb" && slot.tense === "perfecto",
-  )
-    ? "perfecto"
-    : "presente";
+  for (const slot of Object.values(frame.slots)) {
+    if (slot.kind === "verb" && slot.tense) return slot.tense;
+  }
+  return "presente";
 }
 
 /**
@@ -224,8 +229,8 @@ export interface SlotDetail {
   subject?: Subject;
   /** For a verb like gustar, the slot holding what is liked, which decides gusta or gustan. */
   liked?: string;
-  /** For a verb in the pretérito perfecto: he comido rather than como. */
-  tense?: "perfecto";
+  /** For a verb beyond the present: he comido or comeré rather than como. */
+  tense?: VerbTense;
 }
 
 export interface RenderedSentence {
@@ -295,7 +300,7 @@ interface Filled {
   enNot?: string;
   /** For a verb, the bare English form after does or do ("buy"), for {v:base}. */
   enBase?: string;
-  /** For a verb in the perfecto, "have" or "has", for {v:aux}. */
+  /** For a verb in the perfecto, "have" or "has", for {v:aux}; in the futuro, "will". */
   enAux?: string;
   /** For a verb in the perfecto, the participle phrase ("eaten", "brushed her teeth"), for {v:pp}. */
   enPp?: string;
@@ -819,6 +824,20 @@ function fillSlot(
           enPp: participleGloss(gloss, who.subject, who.gender),
         };
       }
+      if (slot.tense === "futuro") {
+        // Gustar in the futuro (te gustará) is not offered yet: no frame needs it.
+        if (liked) return undefined;
+        const later = futureForm(entry as VerbEntry, who.subject, dictionary);
+        if (!later) return undefined;
+        return {
+          entryId: entry.id,
+          es: later,
+          en: futureVerb(gloss, who.subject, who.gender),
+          enNot: negateFutureVerb(gloss, who.subject, who.gender),
+          enAux: "will",
+          enBase: baseVerb(gloss, who.subject, who.gender),
+        };
+      }
       const es = liked
         ? likeForm(entry as VerbEntry, who.subject, liked.number ?? "sg", dictionary)
         : verbForm(entry as VerbEntry, who.subject, dictionary);
@@ -989,6 +1008,7 @@ export function allowedSpanishWords(dictionary: Entry[], glue: Glue): Set<string
       for (const subject of SUBJECTS) {
         add(verbForm(entry, subject, dictionary) ?? "");
         add(perfectForm(entry, subject, dictionary) ?? "");
+        add(futureForm(entry, subject, dictionary) ?? "");
       }
     }
   }
@@ -1027,8 +1047,10 @@ export function checkFrame(
     const slot = frame.slots[name];
     if ((modifier === "aux" || modifier === "pp" || modifier === "base") && slot?.kind === "verb") {
       const perfect = slot.tense === "perfecto";
-      if (modifier !== "base" && !perfect)
-        errors.push(`en {${name}:${modifier}} is only for a verb in the perfecto`);
+      if (modifier === "aux" && !slot.tense)
+        errors.push(`en {${name}:aux} is only for a verb in the perfecto or the futuro`);
+      if (modifier === "pp" && !perfect)
+        errors.push(`en {${name}:pp} is only for a verb in the perfecto`);
       if (modifier === "base" && perfect)
         errors.push(
           `en {${name}:base} has no meaning in the perfecto; use {${name}:aux} and {${name}:pp}`,

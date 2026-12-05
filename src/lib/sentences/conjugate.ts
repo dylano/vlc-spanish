@@ -234,6 +234,46 @@ export function futureForm(
 }
 
 /**
+ * A futuro simple form with the rule's stem in place of an irregular one, for
+ * naming the mistake: tendrás → tenerás, saldrán del trabajo → salirán del
+ * trabajo. Undefined for a regular verb, where there is no such mistake.
+ */
+export function regularizedFuture(
+  entry: VerbEntry,
+  subject: Subject,
+  dictionary: Entry[],
+): { right: string; wrong: string } | undefined {
+  const made = future(entry, dictionary);
+  const right = futureForm(entry, subject, dictionary);
+  if (!made?.regular || !right) return undefined;
+  const ending = FUTURE_ENDINGS[subject];
+  const head = made.form.replace(/é$/, "") + ending;
+  const wrong = right.replace(
+    new RegExp(`(^|\\s)${head}(?=\\s|$)`),
+    `$1${made.regular.replace(/é$/, "")}${ending}`,
+  );
+  return wrong === right ? undefined : { right, wrong };
+}
+
+/** A verb's tense beyond the present, as a sentence frame's verb slot names it. */
+export type VerbTense = "perfecto" | "futuro";
+
+/**
+ * A verb entry in a tense for a subject: the present (como), the pretérito
+ * perfecto (he comido) or the futuro simple (comeré).
+ */
+export function tenseForm(
+  entry: VerbEntry,
+  subject: Subject,
+  tense: VerbTense | undefined,
+  dictionary: Entry[],
+): string | undefined {
+  if (tense === "perfecto") return perfectForm(entry, subject, dictionary);
+  if (tense === "futuro") return futureForm(entry, subject, dictionary);
+  return verbForm(entry, subject, dictionary);
+}
+
+/**
  * The present-tense form of a verb entry for a subject, pronoun included for
  * reflexives: levantarse → "me levanto", hacer la cama → "hago la cama".
  *

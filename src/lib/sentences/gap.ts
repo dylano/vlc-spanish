@@ -8,7 +8,17 @@ import {
 } from "../normalize.ts";
 import { shuffle } from "../random.ts";
 import type { Entry, VerbEntry } from "../schema.ts";
-import { HABER, headInfinitive, participle, perfectForm, verbForm } from "./conjugate.ts";
+import {
+  futureForm,
+  HABER,
+  headInfinitive,
+  participle,
+  perfectForm,
+  regularizedFuture,
+  tenseForm,
+  verbForm,
+  type VerbTense,
+} from "./conjugate.ts";
 import { SUBJECTS, type Subject } from "./english.ts";
 import {
   adjectivePlural,
@@ -194,6 +204,7 @@ function formsOf(entry: Entry, dictionary: Entry[]): string[] {
       return SUBJECTS.flatMap((subject) => [
         verbForm(entry as VerbEntry, subject, dictionary) ?? "",
         perfectForm(entry as VerbEntry, subject, dictionary) ?? "",
+        futureForm(entry as VerbEntry, subject, dictionary) ?? "",
       ]);
     case "adj": {
       const feminine = entry.forms?.f;
@@ -297,14 +308,23 @@ export function gradeGapAnswers(gap: Gap, given: string[], dictionary: Entry[]):
   );
 }
 
+/** How a gap note names each tense: "here it is the futuro: comeré". */
+const TENSE_NAME: Record<VerbTense | "presente", string> = {
+  presente: "the present",
+  perfecto: "the pretérito perfecto",
+  futuro: "the futuro",
+};
+
 /**
- * What is wrong with a verb typed in the wrong tense, or with its perfecto
- * built wrong: the present where the perfecto belongs (como for he comido) or
- * the other way round; haber left out (comido); the participle made regular
- * (he volvido) or left as the infinitive (he comer). Undefined for anything
- * else, which the general checks handle (the wrong person of haber among them).
+ * What is wrong with a verb typed in the wrong tense, or built wrong in its
+ * own: another tense where this one belongs (como for he comido, comeré for
+ * como); in the perfecto, haber left out (comido), the participle made regular
+ * (he volvido) or left as the infinitive (he comer); in the futuro, the stem
+ * made regular (teneré) or the infinitive with no ending (comer for comeré).
+ * Undefined for anything else, which the general checks handle (the wrong
+ * person of haber or of the futuro among them).
  */
-function perfectoNote(
+function tenseNote(
   detail: SlotDetail,
   expected: string,
   answer: string,
@@ -315,14 +335,17 @@ function perfectoNote(
   const folded = foldAccents(answer);
   const matches = (form: string | undefined) => !!form && foldAccents(normalize(form)) === folded;
 
-  if (detail.tense !== "perfecto") {
-    return SUBJECTS.some((subject) => matches(perfectForm(entry, subject, dictionary)))
-      ? `here it is the present: ${expected}`
-      : undefined;
+  const here = detail.tense ?? "presente";
+  for (const other of [undefined, "perfecto", "futuro"] as const) {
+    if ((other ?? "presente") === here) continue;
+    if (SUBJECTS.some((subject) => matches(tenseForm(entry, subject, other, dictionary)))) {
+      return `here it is ${TENSE_NAME[here]}: ${expected}`;
+    }
   }
-  if (SUBJECTS.some((subject) => matches(verbForm(entry, subject, dictionary)))) {
-    return `here it is the pretérito perfecto: ${expected}`;
-  }
+  if (detail.tense === "futuro")
+    return futuroNote(detail.subject, expected, entry, dictionary, matches);
+  if (detail.tense !== "perfecto") return undefined;
+
   const made = participle(entry, dictionary);
   if (!made) return undefined;
   // The expected text with its participle swapped for something else.
@@ -338,6 +361,30 @@ function perfectoNote(
   const haber = HABER[detail.subject];
   if (matches(expected.replace(new RegExp(`(^|\\s)${haber} `), "$1"))) {
     return `don't forget haber: ${expected}`;
+  }
+  return undefined;
+}
+
+/** The futuro's own mistakes: an irregular stem made regular, or no ending at all. */
+function futuroNote(
+  subject: Subject,
+  expected: string,
+  entry: VerbEntry,
+  dictionary: Entry[],
+  matches: (form: string | undefined) => boolean,
+): string | undefined {
+  const { infinitive, reflexive, rest } = headInfinitive(entry);
+  const regularized = regularizedFuture(entry, subject, dictionary);
+  if (regularized && matches(regularized.wrong)) {
+    return `the futuro of ${infinitive} is irregular: ${expected}, not ${regularized.wrong}`;
+  }
+  // The infinitive alone, or with the pronoun and the rest of the phrase:
+  // comer for comeré, me levantar for me levantaré.
+  const bare = [reflexive ? (expected.split(" ")[0] ?? "") : "", infinitive, ...rest]
+    .filter(Boolean)
+    .join(" ");
+  if (matches(infinitive) || matches(bare)) {
+    return `the futuro adds an ending to the infinitive: ${expected}`;
   }
   return undefined;
 }
@@ -377,9 +424,9 @@ export function gradeGap(
   if (nearAccent)
     return { result: "hard", expected, note: `almost — check the accent: ${nearAccent}` };
 
-  const tenseNote =
-    entry.pos === "verb" ? perfectoNote(detail, expected, answer, entry, dictionary) : undefined;
-  if (tenseNote) return { result: "wrong", expected, note: tenseNote };
+  const wrongTense =
+    entry.pos === "verb" ? tenseNote(detail, expected, answer, entry, dictionary) : undefined;
+  if (wrongTense) return { result: "wrong", expected, note: wrongTense };
 
   // Gustar and the like: the right verb with the wrong agreement or pronoun is
   // wrong, not a near miss, however close the spelling (me gusta for me gustan).

@@ -39,7 +39,8 @@
     "qué",
     "sí",
     "mí",
-    "yo"
+    "yo",
+    "próximo"
   ],
   "groups": {
     "morning-times": [
@@ -170,6 +171,54 @@
       {
         "es": "Zaragoza",
         "en": "Zaragoza"
+      }
+    ],
+    "soon-times": [
+      {
+        "es": "mañana",
+        "en": "tomorrow"
+      },
+      {
+        "es": "pronto",
+        "en": "soon"
+      },
+      {
+        "es": "luego",
+        "en": "later"
+      },
+      {
+        "es": "esta noche",
+        "en": "tonight"
+      },
+      {
+        "es": "este fin de semana",
+        "en": "this weekend"
+      }
+    ],
+    "coming-times": [
+      {
+        "es": "mañana",
+        "en": "tomorrow"
+      },
+      {
+        "es": "este fin de semana",
+        "en": "this weekend"
+      },
+      {
+        "es": "la semana que viene",
+        "en": "next week"
+      },
+      {
+        "es": "la próxima semana",
+        "en": "next week"
+      },
+      {
+        "es": "el mes que viene",
+        "en": "next month"
+      },
+      {
+        "es": "el año que viene",
+        "en": "next year"
       }
     ]
   }

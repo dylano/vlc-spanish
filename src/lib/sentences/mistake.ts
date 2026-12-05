@@ -2,7 +2,7 @@ import type { Grade } from "../grade.ts";
 import { differsOnlyByAccent, foldAccents, normalize } from "../normalize.ts";
 import { shuffle } from "../random.ts";
 import type { AdjEntry, Entry, NounEntry, VerbEntry } from "../schema.ts";
-import { participle, perfectForm, verbForm } from "./conjugate.ts";
+import { headInfinitive, participle, regularizedFuture, tenseForm } from "./conjugate.ts";
 import { SUBJECTS, type Subject } from "./english.ts";
 import {
   adjectiveForm,
@@ -36,7 +36,8 @@ export type MistakeKind =
   | "hay-estar"
   | "muy-mucho"
   | "tambien-tampoco"
-  | "participle";
+  | "participle"
+  | "future-stem";
 
 export interface Mistake {
   /** The sentence as it should read. */
@@ -289,16 +290,14 @@ function tambienTampocoBreak(entry: Entry, right: string): Break | undefined {
   return undefined;
 }
 
-/** A verb in a slot's tense and a given person: como, or he comido in the perfecto. */
+/** A verb in a slot's tense and a given person: como, he comido or comeré. */
 function conjugated(
   entry: VerbEntry,
   detail: SlotDetail,
   subject: Subject,
   dictionary: Entry[],
 ): string | undefined {
-  return detail.tense === "perfecto"
-    ? perfectForm(entry, subject, dictionary)
-    : verbForm(entry, subject, dictionary);
+  return tenseForm(entry, subject, detail.tense, dictionary);
 }
 
 /**
@@ -321,6 +320,28 @@ function participleBreak(
     wrong,
     right,
     explanation: `${made.form} is irregular, not ${made.regular}: ${right}`,
+  };
+}
+
+/**
+ * An irregular futuro made regular, the classic futuro mistake: teneré for
+ * tendré, salirán del trabajo for saldrán del trabajo.
+ */
+function futureStemBreak(
+  detail: SlotDetail,
+  entry: Entry,
+  right: string,
+  dictionary: Entry[],
+): Break | undefined {
+  if (detail.tense !== "futuro" || entry.pos !== "verb" || !detail.subject) return undefined;
+  const made = regularizedFuture(entry, detail.subject, dictionary);
+  if (!made || normalize(made.right) !== normalize(right)) return undefined;
+  const { infinitive } = headInfinitive(entry);
+  return {
+    kind: "future-stem",
+    wrong: made.wrong,
+    right,
+    explanation: `the futuro of ${infinitive} is irregular: ${right}, not ${made.wrong}`,
   };
 }
 
@@ -445,6 +466,8 @@ function breaksFor(
 
   const irregular = participleBreak(detail, entry, right, dictionary);
   if (irregular) out.push(irregular);
+  const irregularFuture = futureStemBreak(detail, entry, right, dictionary);
+  if (irregularFuture) out.push(irregularFuture);
 
   const swap = wordSwap(frame, sentence, slot, entry, dictionary, random);
   if (swap) out.push(swap);

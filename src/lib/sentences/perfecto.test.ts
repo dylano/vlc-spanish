@@ -189,7 +189,7 @@ describe("a session for a learner who has opted in", () => {
   };
 
   it("has about a third of its sentences in the perfecto", () => {
-    const { perfecto, total } = share(sentences.frames);
+    const { perfecto, total } = share(sessionFrames(sentences.frames, { opted: ["perfecto"] }));
     expect(total).toBeGreaterThan(100);
     expect(perfecto / total).toBeGreaterThan(PERFECTO_SHARE - 0.1);
     expect(perfecto / total).toBeLessThan(PERFECTO_SHARE + 0.1);
@@ -226,7 +226,7 @@ describe("with the pretérito perfecto not ticked", () => {
 
   it("takes them in once ticked, or one tense on its own", () => {
     const on = sessionFrames(sentences.frames, { opted: ["perfecto"] });
-    expect(on).toHaveLength(sentences.frames.length);
+    expect(on).toHaveLength(sentences.frames.filter((f) => frameTense(f) !== "futuro").length);
     const only = sessionFrames(sentences.frames, { opted: ["perfecto"], tense: "perfecto" });
     expect(only.every((f) => frameTense(f) === "perfecto")).toBe(true);
     const present = sessionFrames(sentences.frames, { opted: ["perfecto"], tense: "presente" });

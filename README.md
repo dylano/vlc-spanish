@@ -746,7 +746,7 @@ from the dictionary. The frame supplies the word order in both languages; the re
 vp run validate:frames                     # schema, placeholders, vocabulary, every slot fillable
 vp run render:frames -- --per 12           # sample sentences from every frame
 vp run render:frames -- --frame days-routine --per 40
-vp run render:frames -- --grammar preterito-perfecto  # one grammar point
+vp run render:frames -- --grammar preterito-perfecto  # one grammar point (or futuro-simple)
 vp run render:perfect                      # every verb's pretérito perfecto, Spanish and English
 vp run render:future                       # every verb's futuro simple, Spanish and English
 ```
@@ -818,14 +818,36 @@ none has a perfecto frame or any _haber_ + participle in its Spanish.
 `verb.future` where it is irregular, else the infinitive + é, an -ír losing its accent: _reiré_;
 a phrase takes its first verb's), and `futureForm` swaps the é for each person's ending, the same
 for -ar, -er and -ir, with a reflexive pronoun first and the rest of a phrase after (_me levantaré_,
-_harán la cama_, _tendrás que_). _Gustar_ is left to the frames (_me gustará_). English is
-`futureVerb` and `negateFutureVerb` ("will brush her teeth", "won't have lunch"); _will_ never
-changes with the person. Still to come: frames using only the time phrases the class knows
-(_mañana, pronto, luego, después_, _la semana que viene_, _el próximo lunes_, _esta noche_, _este fin
-de semana_), the grading, an opt-in under Verb Tenses in Settings, a pill on Custom practice, an
-equal share of General practice for each ticked tense (a third each with both), and a Futuro line
-in the Dictionary's conjugation dialog for everyone, marking the irregular ones (decided
-2026-12-05).
+_harán la cama_, _tendrás que_). English is `futureVerb` and `negateFutureVerb` ("will brush her
+teeth", "won't have lunch"); _will_ never changes with the person. `tenseForm` gives a verb in
+any of the three tenses, so gaps and mistakes ask for "the verb in this slot's tense" in one place.
+
+Frames: a verb slot with `"tense": "futuro"`; their `grammar` starts with `futuro-simple`. `{v}`
+and `{v:not}` give "will eat" and "won't eat", and a question takes will and the bare verb apart,
+`{v:aux}` and `{v:base}` ("{v:aux} {S} {v:base} {t}?" → "Will you go out tonight?"). The validator
+allows `aux` on a perfecto or futuro verb and `pp` only on a perfecto one. Time phrases are only
+the ones the class knows (decided 2026-12-05), in two glue groups: `soon-times` (_mañana, pronto,
+luego, esta noche, este fin de semana_) for everyday things, and `coming-times` (_mañana, este fin
+de semana, la semana que viene, la próxima semana, el mes que viene, el año que viene_) for
+travel, buying clothes, visits and the negative. One group for everything paired dinner with next
+year (_¿Cenarás el año que viene?_) and made "I won't practice soon". _El próximo {día}_ draws the
+day from the dictionary, so it practises those words too, and _Mi hermano volverá pronto_ takes
+_pronto, mañana, luego_ as dictionary words. _Gustar_ in the futuro (_te gustará_) is not offered
+yet; no frame needs it.
+
+Grading: a gap names the tense when another was typed ("here it is the futuro: volverá", and the
+same for the present and the perfecto whichever way round), an irregular stem made regular ("the
+futuro of salir is irregular: saldrá, not salirá") and the bare infinitive ("the futuro adds an
+ending to the infinitive"); the wrong ending is the usual "right verb, wrong person", a missing
+accent "almost". Find the Mistake has a `future-stem` break (_tenerás que_, _hacerás_) beside the
+person and word breaks. Until phase 3 the futuro is in no session: `sessionFrames` only takes
+tenses that are ticked, and the setting cannot tick it yet. `?grammar=futuro-simple` on a quiz
+URL tries the frames out. `futuro.test.ts` checks every kind of session has no futuro sentence
+without it.
+
+Still to come: an opt-in under Verb Tenses in Settings, a pill on Custom practice, an equal share
+of General practice for each ticked tense (a third each with both), and a Futuro line in the
+Dictionary's conjugation dialog for everyone, marking the irregular ones (decided 2026-12-05).
 
 ## Fill in the Blank
 
