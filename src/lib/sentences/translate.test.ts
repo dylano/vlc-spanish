@@ -26,6 +26,44 @@ describe("an exact translation", () => {
   });
 });
 
+describe("next Saturday, said any of the three ways", () => {
+  const said = (es: string) => ({ sentence: { es } }) as Translation;
+
+  it("matches próximo before or after the noun, or que viene", () => {
+    for (const model of [
+      "El próximo sábado bailaremos.",
+      "El sábado que viene bailaremos.",
+      "El sábado próximo bailaremos.",
+    ]) {
+      for (const answer of [
+        "el próximo sábado bailaremos",
+        "el sábado que viene bailaremos",
+        "el sábado próximo bailaremos",
+      ]) {
+        expect(matchesTranslation(answer, said(model)), `${answer} / ${model}`).toBe(true);
+      }
+    }
+    expect(
+      matchesTranslation("¿Qué harán el mes próximo?", said("¿Qué harán el mes que viene?")),
+    ).toBe(true);
+    expect(
+      matchesTranslation(
+        "la próxima semana no estudiaré",
+        said("La semana que viene no estudiaré."),
+      ),
+    ).toBe(true);
+  });
+
+  it("still wants the rest of the sentence, and the accent", () => {
+    expect(
+      matchesTranslation("el proximo sabado bailaremos", said("El próximo sábado bailaremos.")),
+    ).toBe(false);
+    expect(
+      matchesTranslation("el próximo domingo bailaremos", said("El próximo sábado bailaremos.")),
+    ).toBe(false);
+  });
+});
+
 describe("a person whose gender the English does not show", () => {
   let state = 1;
   const random = () => {

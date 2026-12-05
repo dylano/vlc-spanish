@@ -285,7 +285,10 @@ tangled into components.
   it only when its English reads the same, so "My sister is a nurse" still wants _enfermera_. So is
   a word sharing the English of the one used, the same swap Fill in the Blank accepts (the slot's
   `accepts`): _Mi primo no ha almorzado_ for "My cousin hasn't had lunch", rendered with _comido_. In
-  the other gender a word is swapped only where it reads the same, never one that agrees. Anything else gets no verdict, since it may be
+  the other gender a word is swapped only where it reads the same, never one that agrees. "Next
+  Saturday" is just as exact as _el próximo sábado_, _el sábado que viene_ or _el sábado próximo_
+  (and the same for _semana, mes, año_): the English cannot say which the sentence used, so for
+  matching all three read alike (decided 2026-12-05). Anything else gets no verdict, since it may be
   just as right. Nothing is
   scheduled, and the summary counts these apart from the score, with the exact matches as
   **perfect**: in a mixed session the Translate a sentence row reads "5 sentences, 2 perfect" (the

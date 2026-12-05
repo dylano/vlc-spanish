@@ -1,7 +1,7 @@
 [
   {
     "date": "2026-12-05",
-    "title": "Back to the Futuro",
+    "title": "Into the Futuro",
     "body": "Support added for the *futuro simple* verb tense (*Mañana me levantaré a las siete, ¿Qué harás este fin de semana?*). Like the *pretérito perfecto*, it's off by default: turn it on under Verb Tenses in Settings. With both enabled, sentences split evenly between the present, the perfect and the future."
   },
   {
