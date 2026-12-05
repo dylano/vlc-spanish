@@ -9,6 +9,8 @@ import {
   buildTranslateSession,
   DEFAULT_CONFIG,
   isMatchRound,
+  TENSE_SHARE,
+  tenseOdds,
   type QuizConfig,
   type SessionItem,
 } from "../session.ts";
@@ -270,5 +272,61 @@ describe("with the futuro simple not ticked", () => {
         expect(isFuturo(made.sentence.frameId), made.sentence.es).toBe(false);
       }
     }
+  });
+});
+
+describe("a session for a learner who has ticked both tenses", () => {
+  it("gives each later tense a third, the present the rest", () => {
+    expect(TENSE_SHARE).toBeCloseTo(1 / 3);
+    expect(tenseOdds(["presente", "futuro"])).toEqual([
+      ["futuro", 1 / 3],
+      ["presente", 1],
+    ]);
+    const both = tenseOdds(["presente", "perfecto", "futuro"]);
+    expect(both.map(([tense]) => tense)).toEqual(["perfecto", "futuro", "presente"]);
+    expect(both.map(([, upTo]) => upTo)).toEqual([1 / 3, 2 / 3, 1].map((n) => expect.closeTo(n)));
+    // Without the present (Custom practice: perfecto and futuro), half each.
+    expect(tenseOdds(["perfecto", "futuro"])).toEqual([
+      ["perfecto", 0.5],
+      ["futuro", 1],
+    ]);
+  });
+
+  it("has about a third of its sentences in each tense", () => {
+    const frames = sessionFrames(sentences.frames, { opted: ["perfecto", "futuro"] });
+    const count = { presente: 0, perfecto: 0, futuro: 0 };
+    for (let seed = 1; seed <= 12; seed++) {
+      const cards = buildTranslateSession({
+        entries,
+        progress: { userId: "me", entries: {} },
+        userId: "me",
+        config: { ...DEFAULT_CONFIG, format: "translate", scope: "all", size: 20 },
+        today: "2026-12-05",
+        random: seeded(seed),
+        sentences: { frames, glue: sentences.glue },
+      });
+      for (const card of cards) {
+        if (card.translation) count[frameTense(frame(card.translation.sentence.frameId))]++;
+      }
+    }
+    const total = count.presente + count.perfecto + count.futuro;
+    expect(total).toBeGreaterThan(100);
+    for (const tense of ["presente", "perfecto", "futuro"] as const) {
+      expect(count[tense] / total, tense).toBeGreaterThan(1 / 3 - 0.1);
+      expect(count[tense] / total, tense).toBeLessThan(1 / 3 + 0.1);
+    }
+  });
+
+  it("narrows to the tenses Custom practice names, only among those ticked", () => {
+    const opted = ["perfecto", "futuro"] as const;
+    const tensesOf = (tense: string) =>
+      new Set(sessionFrames(sentences.frames, { opted, tense }).map(frameTense));
+    expect(tensesOf("futuro")).toEqual(new Set(["futuro"]));
+    expect(tensesOf("perfecto,futuro")).toEqual(new Set(["perfecto", "futuro"]));
+    expect(tensesOf("presente,futuro")).toEqual(new Set(["presente", "futuro"]));
+    const onlyFuturo = (tense: string) =>
+      new Set(sessionFrames(sentences.frames, { opted: ["futuro"], tense }).map(frameTense));
+    expect(onlyFuturo("perfecto,futuro")).toEqual(new Set(["futuro"]));
+    expect(onlyFuturo("perfecto")).toEqual(new Set(["presente", "futuro"]));
   });
 });

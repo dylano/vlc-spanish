@@ -170,8 +170,9 @@ export function frameTense(frame: Frame): Tense {
 /**
  * The frames a session's sentences may use. The present always; a tense beyond
  * it only once the learner has opted in (`opted`, from Settings). `tense`, from
- * Custom practice, narrows to one of those, and is ignored if it is not one of
- * them, so a URL cannot reach a tense the learner has not opted into.
+ * Custom practice, narrows to some of those (comma-separated: perfecto,futuro);
+ * one that is not among them is ignored, so a URL cannot reach a tense the
+ * learner has not opted into.
  * `grammar`, for trying out new frames, keeps only frames with that tag, in any
  * tense; an unknown tag falls back to the tenses.
  */
@@ -186,7 +187,8 @@ export function sessionFrames(
   const tagged = grammar ? frames.filter((frame) => frame.grammar.includes(grammar)) : [];
   if (tagged.length > 0) return tagged;
   const allowed: Tense[] = ["presente", ...opted.filter((one) => one !== "presente")];
-  const wanted = allowed.filter((one) => !tense || one === tense);
+  const named = (tense ?? "").split(",").filter(Boolean);
+  const wanted = allowed.filter((one) => named.length === 0 || named.includes(one));
   const use = wanted.length > 0 ? wanted : allowed;
   return frames.filter((frame) => use.includes(frameTense(frame)));
 }

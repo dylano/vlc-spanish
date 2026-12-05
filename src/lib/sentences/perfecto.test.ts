@@ -20,7 +20,7 @@ import {
   buildTranslateSession,
   DEFAULT_CONFIG,
   isMatchRound,
-  PERFECTO_SHARE,
+  TENSE_SHARE,
   type QuizConfig,
   type SessionItem,
 } from "../session.ts";
@@ -191,8 +191,8 @@ describe("a session for a learner who has opted in", () => {
   it("has about a third of its sentences in the perfecto", () => {
     const { perfecto, total } = share(sessionFrames(sentences.frames, { opted: ["perfecto"] }));
     expect(total).toBeGreaterThan(100);
-    expect(perfecto / total).toBeGreaterThan(PERFECTO_SHARE - 0.1);
-    expect(perfecto / total).toBeLessThan(PERFECTO_SHARE + 0.1);
+    expect(perfecto / total).toBeGreaterThan(TENSE_SHARE - 0.1);
+    expect(perfecto / total).toBeLessThan(TENSE_SHARE + 0.1);
   });
 
   it("has only the perfecto when that is all it is given", () => {

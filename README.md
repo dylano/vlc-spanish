@@ -216,13 +216,14 @@ tangled into components.
   All words uses `scope=all`, so a narrow choice still has words after the due and new ones run out.
   The choices are kept for next time (`vlc-spanish:custom`); there is no summary line and no note
   saying so. The Words and Sentences groups both have a Translate, so the pills say "Translate a
-  word" and "Translate a sentence". Once the pretérito perfecto is ticked in Settings, a **Verb
-  Tenses** row sits between Exercise Types and Categories (board C2): **All tenses**, then
-  _Presente_ and _Pretérito perfecto_. All mixes them as General practice does; one alone adds
-  `tense=presente|perfecto` to the URL. The perfecto alone is only in sentences, so the word
+  word" and "Translate a sentence". Once the pretérito perfecto or the futuro is ticked in Settings,
+  a **Verb Tenses** row sits between Exercise Types and Categories (board C2): **All tenses**, then
+  _Presente_ and a pill for each tense ticked (_Pretérito perfecto_, _Futuro simple_). All mixes
+  them as General practice does; any other choice goes to the URL as a list
+  (`tense=perfecto,futuro`). The later tenses are only in sentences, so without _Presente_ the word
   exercises grey out and are left out of the session (with only word exercises chosen, every
-  sentence exercise is used instead). Until the perfecto is ticked the row is not there, and a saved
-  tense choice has no effect.
+  sentence exercise is used instead). Until a later tense is ticked the row is not there, and a
+  saved choice of a tense since unticked has no effect.
 - **Quiz** — one prompt at a time, typed answer, inline verdict, progress bar, and a summary
   listing what to look at again. Nouns are prompted with "include the article"; the other way round, a Spanish noun is
   shown with its article (_la manzana_, _el agua_, _el/la estudiante_), as in the Dictionary. A session is full
@@ -376,14 +377,19 @@ tangled into components.
   Under the table, the dialog shows the **participio** (board D4), for every learner whether or not
   the pretérito perfecto is ticked (decided 2026-11-20): _vuelto_, marked "irregular" in the accent colour with "Not _volvido_. With
   _haber_: _he vuelto_, I have returned." A regular one (_comido_) shows plainly with no note. It is
-  what the perfecto, and later compound tenses (_había vuelto_), are built from.
+  what the perfecto, and later compound tenses (_había vuelto_), are built from. Below it, the
+  **futuro**, also for everyone (decided 2026-12-05): the yo form (_volveré_), and for an irregular
+  one "irregular" with "Not _teneré_. Every person keeps the stem: _tendrás, tendremos_." One form
+  tells the whole tense, since every person adds its ending to the same stem. _Gustar_ shows
+  _gustará_, the form it is said in.
 - **Settings** — in the order of board S3 (2026-11-20): your name (editable), the **What's new** row,
   **appearance**, **session length**, **Verb Tenses**, then the version line, with the note that
   progress is kept on this device at the very bottom. The "Your practice" counts were removed. No
   other users, no switching. **Verb Tenses** lists _Presente_ ("como · ves · lo hacemos"), ticked for
-  good with its box dimmed, and _Pretérito perfecto_ ("he comido · has visto · lo hemos hecho"),
-  which a learner ticks once the class has reached it (`vlc-spanish:tenses`); see Pretérito
-  perfecto under Sentence frames for what that turns on. Session length is 10, 15 (default), 20 or 30 words, for
+  good with its box dimmed, then _Pretérito perfecto_ ("he comido · has visto · lo hemos hecho")
+  and _Futuro simple_ ("comeré · verás · lo haremos"), each ticked once the class has reached it
+  (`vlc-spanish:tenses`); see Pretérito perfecto and Futuro simple under Sentence frames for what
+  that turns on. Session length is 10, 15 (default), 20 or 30 words, for
   every kind of session (General practice, Custom practice, a single exercise; Match Pairs rounds to
   whole rounds); a `size` in the URL still overrides it. Appearance is Light or Dark with no
   "System" choice: until one is picked the app follows the device and Settings shows whichever that
@@ -418,8 +424,8 @@ Everything else lives in the browser's **local storage** (`src/app/local.ts`), u
 - `vlc-spanish:name` — the name given on first start.
 - `vlc-spanish:theme` — `light` or `dark` once chosen in Settings; absent means follow the device.
 - `vlc-spanish:session-size` — words per session from Settings; absent means 15.
-- `vlc-spanish:tenses` — `["perfecto"]` once the pretérito perfecto is ticked in Settings; absent
-  or empty means the present only.
+- `vlc-spanish:tenses` — the later tenses ticked in Settings, `"perfecto"` and `"futuro"`, read
+  back in that order whatever order they were ticked in; absent or empty means the present only.
 - `vlc-spanish:custom` — the last Custom practice choice: which words, and the chosen modes,
   categories and verb tenses (empty lists mean All).
 - `vlc-spanish:note-dismissed` — the date of the last release note dismissed with ×; a note dated
@@ -803,17 +809,19 @@ breaks the person through _haber_, swaps the verb in the same tense, and has a `
 of its own for an irregular participle (_he volvido_).
 
 Opting in: ticking _Pretérito perfecto_ under Verb Tenses in Settings (`tenses` in the store)
-adds its frames to every session's sentences. With both tenses, each sentence rolls for its tense
-first, `PERFECTO_SHARE` (a third) for the perfecto, and then looks for a word with a frame in that
-tense, so words no perfecto frame holds do not dilute the share; it falls back to any frame. Custom
-practice can narrow to one tense (`tense=`). The Dictionary's conjugation dialog shows the
-A miss counts against the verb like any other. Without the tick, nothing changes: every session
+adds its frames to every session's sentences. With more than one tense, each sentence rolls for
+its tense first (`tenseOdds`: `TENSE_SHARE`, a third, for each tense beyond the present, the rest
+the present's, so a third each with the futuro ticked too) and then looks for a word with a frame
+in that tense, so words no perfecto frame holds do not dilute the share; it falls back to any
+frame. Custom practice can narrow to some of the tenses (`tense=`). The Dictionary's conjugation
+dialog shows the participle for everyone, ticked or not. A miss counts against the verb like any
+other. Without the tick, nothing changes: every session
 takes its frames from `sessionFrames` (in `frames.ts`), which keeps the perfecto out unless it is
 ticked, whatever `tense=` the URL carries. `perfecto.test.ts` builds sessions of every kind (General,
 each sentence exercise, Problem words, due-only) and More like this with it off, and checks that
 none has a perfecto frame or any _haber_ + participle in its Spanish.
 
-**Futuro simple (in progress).** A second opt-in tense, built the same way as the perfecto
+**Futuro simple.** A second opt-in tense, ticked beside the perfecto, built the same way
 (_mañana comeré paella_). The conjugation: `future` gives a verb's yo form (a stored
 `verb.future` where it is irregular, else the infinitive + é, an -ír losing its accent: _reiré_;
 a phrase takes its first verb's), and `futureForm` swaps the é for each person's ending, the same
@@ -840,14 +848,19 @@ same for the present and the perfecto whichever way round), an irregular stem ma
 futuro of salir is irregular: saldrá, not salirá") and the bare infinitive ("the futuro adds an
 ending to the infinitive"); the wrong ending is the usual "right verb, wrong person", a missing
 accent "almost". Find the Mistake has a `future-stem` break (_tenerás que_, _hacerás_) beside the
-person and word breaks. Until phase 3 the futuro is in no session: `sessionFrames` only takes
-tenses that are ticked, and the setting cannot tick it yet. `?grammar=futuro-simple` on a quiz
-URL tries the frames out. `futuro.test.ts` checks every kind of session has no futuro sentence
-without it.
+person and word breaks. Opting in: ticking _Futuro simple_ under Verb Tenses in Settings adds its frames as the
+perfecto's tick does, with a third of the sentences (a third each with both ticked); `sessionFrames`
+keeps them out until then, whatever `tense=` says. `?grammar=futuro-simple` on a quiz URL tries
+the frames out without the tick. `futuro.test.ts` checks the mix and that every kind of session has
+no futuro sentence without it.
 
-Still to come: an opt-in under Verb Tenses in Settings, a pill on Custom practice, an equal share
-of General practice for each ticked tense (a third each with both), and a Futuro line in the
-Dictionary's conjugation dialog for everyone, marking the irregular ones (decided 2026-12-05).
+Nouns need several futuro frames each, as with the perfecto's buying sentences: a sentence is
+aimed at a word and chosen from the frames that can hold it, so food with only _¿Comprarás el
+pan?_, clothes with only _Compraré una falda_ and days with only _El próximo lunes_ repeated a
+pattern in a session far more often than the present does. Food also has _Esta noche comeremos
+pollo_ and _¿Traerás el pan?_, clothes _Mañana llevaré una chaqueta_ (yo, tú and él/ella only:
+"we will wear a shirt" reads oddly, and no handbag), and days _El próximo lunes tendré que
+trabajar_ and _Mi hermano volverá el próximo viernes_ (decided 2026-12-05).
 
 ## Fill in the Blank
 

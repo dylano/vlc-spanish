@@ -106,8 +106,18 @@ describe("verb tenses", () => {
     expect(readTenses(store)).toEqual([]);
   });
 
+  it("keeps the futuro beside the perfecto, in Settings order whatever the order ticked", () => {
+    const store = memoryStorage();
+    writeTenses(["futuro"], store);
+    expect(readTenses(store)).toEqual(["futuro"]);
+    writeTenses(["futuro", "perfecto"], store);
+    expect(readTenses(store)).toEqual(["perfecto", "futuro"]);
+  });
+
   it("ignores anything it cannot read", () => {
     expect(readTenses(memoryStorage({ [TENSES_KEY]: "not json" }))).toEqual([]);
+    expect(readTenses(memoryStorage({ [TENSES_KEY]: '"perfecto"' }))).toEqual([]);
+    expect(readTenses(memoryStorage({ [TENSES_KEY]: '["presente", "pasado"]' }))).toEqual([]);
   });
 });
 
