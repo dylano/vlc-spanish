@@ -159,6 +159,8 @@ export default function DictionaryScreen() {
         <Button
           className={styles.filterOpen}
           shortcut="f"
+          // No keycap: alone in the quiet filter row it stood out (F still works).
+          keycap={false}
           aria-expanded={choosing}
           aria-controls="categories"
           onClick={() => {

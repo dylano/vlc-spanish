@@ -156,9 +156,10 @@ so a key does exactly what a tap does.
   (the search, your name) Esc first only leaves the field, keeping what was typed (`leaveOnEscape`),
   and a second Esc goes Home.
 - Letters are named for their button: on Home **G**eneral practice, **C**ustom practice and
-  **P**roblem words, and the nav's **D**ictionary and **S**ettings (no keycaps there, where they were
-  noise; the nav's keys are set per screen in `AppShell.tsx`); **P**ractice these; the Dictionary's
-  **F**ilter; **R** for another round on the summary; **M** for Practice more like this.
+  **P**roblem words (no keycaps there, where they were noise); the nav's **D**ictionary and
+  **S**ettings from any screen that shows the nav, also without keycaps (`TABS` in `AppShell.tsx`;
+  not for the screen already showing, so it does not stack in history); **P**ractice these; the Dictionary's
+  **F**ilter (no keycap, as it stood out alone in the quiet filter row); **R** for another round on the summary; **M** for Practice more like this.
 - **/** on the Dictionary puts the cursor in the search, selecting what is there, as on many sites;
   not while typing or with the conjugation dialog open.
 - Problem words handles its own keys: **↑/↓** move between the words and **Delete** removes one
