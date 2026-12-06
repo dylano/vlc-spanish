@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
+  futureVerb,
   indefiniteArticle,
   inflectVerb,
+  negateFutureVerb,
   negatePerfectVerb,
   participleGloss,
   pastParticiple,
@@ -93,5 +95,15 @@ describe("the english present perfect", () => {
 
   it("gives the participle alone for a question: Has she gotten up?", () => {
     expect(participleGloss("to get up", "el", "f")).toBe("gotten up");
+  });
+});
+
+describe("the english future", () => {
+  it("puts will before the bare verb, with one's for the subject", () => {
+    expect(futureVerb("to eat", "yo")).toBe("will eat");
+    expect(futureVerb("to be", "el", "f")).toBe("will be");
+    expect(futureVerb("to brush one's teeth", "el", "f")).toBe("will brush her teeth");
+    expect(negateFutureVerb("to have lunch", "el")).toBe("won't have lunch");
+    expect(negateFutureVerb("to go to bed", "nosotros")).toBe("won't go to bed");
   });
 });

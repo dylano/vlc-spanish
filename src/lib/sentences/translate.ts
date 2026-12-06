@@ -27,12 +27,23 @@ export interface Translation {
  * English of the one used: almorzar for comer in "My cousin hasn't had lunch".
  */
 export function matchesTranslation(given: string, translation: Translation): boolean {
-  const text = normalize(given);
+  const text = sameNext(normalize(given));
   if (text === "") return false;
+  const same = (model: string) => sameNext(normalize(model)) === text;
   const { es, otherGenders = [] } = translation.sentence;
-  if ([es, ...otherGenders.map((other) => other.es)].some((model) => normalize(model) === text))
-    return true;
-  return sameGlossVersions(translation.sentence).some((model) => normalize(model) === text);
+  if ([es, ...otherGenders.map((other) => other.es)].some(same)) return true;
+  return sameGlossVersions(translation.sentence).some(same);
+}
+
+/**
+ * "Next Saturday" is el próximo sábado, el sábado que viene or el sábado
+ * próximo, and the English cannot say which a sentence was made with, so for
+ * matching all three read as the que viene one (decided 2026-12-05).
+ */
+function sameNext(text: string): string {
+  return text
+    .replace(/(?<![\p{L}])(el|la) próxim[oa] (\p{L}+)/gu, "$1 $2 que viene")
+    .replace(/(?<![\p{L}])(el|la) (\p{L}+) próxim[oa](?![\p{L}])/gu, "$1 $2 que viene");
 }
 
 /** At most this many reworded sentences are tried, however many slots have options. */

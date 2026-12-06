@@ -11,7 +11,12 @@ import { readFileSync } from "node:fs";
 import process from "node:process";
 import { z } from "zod";
 import { dictionarySchema, entrySchema, type Entry } from "../src/lib/schema.ts";
-import { IRREGULAR_PARTICIPLES, regularParticiple } from "../src/lib/sentences/conjugate.ts";
+import {
+  IRREGULAR_FUTURES,
+  IRREGULAR_PARTICIPLES,
+  regularFuture,
+  regularParticiple,
+} from "../src/lib/sentences/conjugate.ts";
 import { glossIndex, isWordCard } from "../src/lib/session.ts";
 import { slugify } from "../src/lib/slug.ts";
 
@@ -113,6 +118,18 @@ for (const entry of entries) {
     if (entry.verb.participle && entry.verb.participle === regularParticiple(head)) {
       warnings.push(
         `verb "${entry.id}" stores participle "${entry.verb.participle}", which the rule makes anyway`,
+      );
+    }
+    // The same for the futuro simple, or tener would be taught as *teneré.
+    const knownFuture = IRREGULAR_FUTURES[head];
+    if (knownFuture && own && entry.verb.future !== knownFuture) {
+      errors.push(
+        `verb "${entry.id}" needs verb.future "${knownFuture}" (the infinitive + é rule would give ${regularFuture(head)})`,
+      );
+    }
+    if (entry.verb.future && entry.verb.future === regularFuture(head)) {
+      warnings.push(
+        `verb "${entry.id}" stores future "${entry.verb.future}", which the rule makes anyway`,
       );
     }
   }

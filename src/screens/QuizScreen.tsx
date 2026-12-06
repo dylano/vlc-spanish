@@ -131,8 +131,8 @@ export default function QuizScreen() {
   }, [params, sessionSize]);
 
   // Sentences use the tenses the learner has opted into (the present always),
-  // all of them unless Custom practice named one (`tense=perfecto`). With more
-  // than one, PERFECTO_SHARE of the sentences are in the perfecto.
+  // all of them unless Custom practice named some (`tense=perfecto,futuro`).
+  // With more than one, each beyond the present has TENSE_SHARE of them.
   // `grammar=object-pronouns` instead keeps sentence exercises to the frames
   // practising one grammar point, any tense, for trying out new frames; an
   // unknown name falls back to the tenses.

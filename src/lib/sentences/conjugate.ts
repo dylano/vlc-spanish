@@ -136,6 +136,143 @@ export function perfectForm(
   return [reflexive ? `${REFLEXIVE_PRONOUN[subject]} ${head}` : head, ...rest].join(" ");
 }
 
+/** Futuro simple endings, the same for -ar, -er and -ir, added to the whole infinitive. */
+const FUTURE_ENDINGS: Record<Subject, string> = {
+  yo: "é",
+  tu: "ás",
+  el: "á",
+  nosotros: "emos",
+  vosotros: "éis",
+  ellos: "án",
+};
+
+/**
+ * The futuro simple a regular infinitive would have, yo form: hablar →
+ * hablaré. The infinitive is the stem; an accented -ír loses its accent, since
+ * the stress moves to the ending (reír → reiré).
+ */
+export function regularFuture(infinitive: string): string | undefined {
+  if (!/(ar|er|ir|ír)$/.test(infinitive)) return undefined;
+  return `${infinitive.replace(/ír$/, "ir")}é`;
+}
+
+/**
+ * Infinitives whose futuro breaks the rule, yo form, so a dictionary verb that
+ * is one of them must store it. The stem shortens (tener → tendré, salir →
+ * saldré) or is its own (hacer → haré, decir → diré); the endings never change.
+ * Exact words, not endings: comer is regular though it ends like poner.
+ */
+export const IRREGULAR_FUTURES: Record<string, string> = {
+  tener: "tendré",
+  mantener: "mantendré",
+  obtener: "obtendré",
+  poner: "pondré",
+  componer: "compondré",
+  proponer: "propondré",
+  suponer: "supondré",
+  salir: "saldré",
+  venir: "vendré",
+  valer: "valdré",
+  hacer: "haré",
+  deshacer: "desharé",
+  decir: "diré",
+  poder: "podré",
+  querer: "querré",
+  saber: "sabré",
+  haber: "habré",
+  caber: "cabré",
+};
+
+/**
+ * A verb's futuro simple, yo form, without a reflexive pronoun: comeré,
+ * tendré, levantaré. A multi-word verb gives its first word's, through that word's own
+ * entry where there is one (salir del trabajo → saldré). `irregular` is set
+ * when it breaks the rule, and `regular` is then what the rule would have made
+ * (teneré), for saying so.
+ */
+export function future(
+  entry: VerbEntry,
+  dictionary: Entry[],
+): { form: string; irregular: boolean; regular?: string } | undefined {
+  const { infinitive, rest } = headInfinitive(entry);
+  const regular = regularFuture(infinitive);
+  if (entry.verb.future) {
+    return {
+      form: entry.verb.future,
+      irregular: entry.verb.future !== regular,
+      ...(entry.verb.future !== regular && regular ? { regular } : {}),
+    };
+  }
+  if (rest.length > 0) {
+    const base = dictionary.find(
+      (candidate): candidate is VerbEntry =>
+        candidate.pos === "verb" && candidate.id !== entry.id && candidate.es === infinitive,
+    );
+    if (base) return future(base, dictionary);
+  }
+  return regular ? { form: regular, irregular: false } : undefined;
+}
+
+/**
+ * The futuro simple of a verb entry for a subject: the yo form's stem with the
+ * subject's ending, a reflexive pronoun first and the rest of a phrase after:
+ * me levantaré, harán la cama, tendrás que. Undefined for gustar and the like,
+ * which take the pronoun of the person who likes (me gustará) and are built by
+ * the sentence frames.
+ */
+export function futureForm(
+  entry: VerbEntry,
+  subject: Subject,
+  dictionary: Entry[],
+): string | undefined {
+  if (entry.verb.pattern === "gustar") return undefined;
+  const made = future(entry, dictionary);
+  if (!made) return undefined;
+  const { reflexive, rest } = headInfinitive(entry);
+  const head = made.form.replace(/é$/, "") + FUTURE_ENDINGS[subject];
+  return [reflexive ? `${REFLEXIVE_PRONOUN[subject]} ${head}` : head, ...rest].join(" ");
+}
+
+/**
+ * A futuro simple form with the rule's stem in place of an irregular one, for
+ * naming the mistake: tendrás → tenerás, saldrán del trabajo → salirán del
+ * trabajo. Undefined for a regular verb, where there is no such mistake.
+ */
+export function regularizedFuture(
+  entry: VerbEntry,
+  subject: Subject,
+  dictionary: Entry[],
+): { right: string; wrong: string } | undefined {
+  const made = future(entry, dictionary);
+  const right = futureForm(entry, subject, dictionary);
+  if (!made?.regular || !right) return undefined;
+  const ending = FUTURE_ENDINGS[subject];
+  const head = made.form.replace(/é$/, "") + ending;
+  const wrong = right.replace(
+    new RegExp(`(^|\\s)${head}(?=\\s|$)`),
+    `$1${made.regular.replace(/é$/, "")}${ending}`,
+  );
+  return wrong === right ? undefined : { right, wrong };
+}
+
+/** A verb's tense beyond the present, as a sentence frame's verb slot names it. */
+export type VerbTense = "perfecto" | "futuro";
+
+/**
+ * A verb entry in a tense for a subject: the present (como), the pretérito
+ * perfecto (he comido) or the futuro simple (comeré).
+ */
+export function tenseForm(
+  entry: VerbEntry,
+  subject: Subject,
+  tense: VerbTense | undefined,
+  dictionary: Entry[],
+): string | undefined {
+  if (tense === "perfecto") return perfectForm(entry, subject, dictionary);
+  if (tense === "futuro") return futureForm(entry, subject, dictionary);
+  return verbForm(entry, subject, dictionary);
+}
+
 /**
  * The present-tense form of a verb entry for a subject, pronoun included for
  * reflexives: levantarse → "me levanto", hacer la cama → "hago la cama".

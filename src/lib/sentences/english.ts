@@ -204,6 +204,24 @@ export function negatePerfectVerb(
   return `${perfectAuxiliary(subject, gender)}n't ${participleGloss(gloss, subject, gender)}`;
 }
 
+/**
+ * The future of an infinitive gloss for a subject: "will eat", "will brush her
+ * teeth". Will never changes with the subject, so only "one's" does. A question
+ * puts will before the subject and the bare verb after: "Will she {v:base}?".
+ */
+export function futureVerb(gloss: string, subject: Subject, gender: SubjectGender = "m"): string {
+  return `will ${baseVerb(gloss, subject, gender)}`;
+}
+
+/** Its negative: "won't eat", "won't go to bed". */
+export function negateFutureVerb(
+  gloss: string,
+  subject: Subject,
+  gender: SubjectGender = "m",
+): string {
+  return `won't ${baseVerb(gloss, subject, gender)}`;
+}
+
 const IRREGULAR_PLURAL: Record<string, string> = {
   // Nouns in -o are split: tomato and potato take -es, photo and piano take -s,
   // so the ones the dictionary uses are listed rather than guessed at.

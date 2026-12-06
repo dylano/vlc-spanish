@@ -1,7 +1,7 @@
 import type { IsoDate } from "./dates.ts";
 import { choiceOptions, interchangeable, type ChoiceOption } from "./choices.ts";
 import { shuffle } from "./random.ts";
-import { frameTense, type Frame, type Glue } from "./sentences/frames.ts";
+import { frameTense, TENSES, type Frame, type Glue, type Tense } from "./sentences/frames.ts";
 import { gapTargets, renderGap, type Gap } from "./sentences/gap.ts";
 import { renderMistake, type Mistake } from "./sentences/mistake.ts";
 import { renderTranslation, type Translation } from "./sentences/translate.ts";
@@ -190,12 +190,32 @@ function withUsedFrames(options: BuildSessionOptions): BuildSessionOptions {
 export const NEW_SHARE = 0.4;
 
 /**
- * With both tenses in a session's frames (a learner who has opted into the
- * pretérito perfecto), how many of its sentences are in the perfecto. Each
- * sentence rolls for its tense first and then looks for a word that has a frame
- * in it, so words no perfecto frame holds do not water the share down.
+ * With more than one tense in a session's frames (a learner who has opted into
+ * the pretérito perfecto or the futuro), how many of its sentences each tense
+ * beyond the present gets; the present has the rest. One extra tense is a
+ * third, both a third each (decided 2026-12-05). Each sentence rolls for its
+ * tense first and then looks for a word that has a frame in it, so words no
+ * perfecto or futuro frame holds do not water the share down.
  */
-export const PERFECTO_SHARE = 1 / 3;
+export const TENSE_SHARE = 1 / 3;
+
+/**
+ * The odds of each tense among a session's frames, as cumulative thresholds
+ * for one roll: TENSE_SHARE for each beyond the present, the rest the
+ * present's. Without the present (a Custom practice of perfecto and futuro),
+ * the tenses there are share alike.
+ */
+export function tenseOdds(tenses: readonly Tense[]): [Tense, number][] {
+  const extra = tenses.filter((tense) => tense !== "presente");
+  const shares: [Tense, number][] = tenses.includes("presente")
+    ? [
+        ...extra.map((tense): [Tense, number] => [tense, TENSE_SHARE]),
+        ["presente", Math.max(0, 1 - TENSE_SHARE * extra.length)],
+      ]
+    : extra.map((tense): [Tense, number] => [tense, 1 / extra.length]);
+  let total = 0;
+  return shares.map(([tense, share]) => [tense, (total += share)]);
+}
 
 /** How many usable words to try before giving up on building a sentence exercise. */
 const GAP_SCAN = 40;
@@ -251,28 +271,30 @@ function sentenceSetup(options: BuildSessionOptions) {
     usedFrames: options.usedFrames,
   };
   const targets = gapTargets(sentences.frames, context);
-  // Where each word can sit in a frame of each tense, when the session has both.
-  // Split from the targets above rather than worked out again: that is the costly
-  // part of setting up a session, and doing it three times doubled the time.
-  const perfecto = new Set(
-    sentences.frames.filter((frame) => frameTense(frame) === "perfecto").map((frame) => frame.id),
-  );
-  const inTense = (wanted: boolean) => {
-    const out = new Map<string, { frame: Frame; slot: string }[]>();
+  // Where each word can sit in a frame of each tense, when the session has more
+  // than one. Split from the targets above rather than worked out again: that is
+  // the costly part of setting up a session, and doing it again per tense
+  // doubled the time.
+  const tenseOf = new Map(sentences.frames.map((frame) => [frame.id, frameTense(frame)]));
+  const tenses = TENSES.filter((tense) => [...tenseOf.values()].includes(tense));
+  const byTense = new Map<Tense, Map<string, { frame: Frame; slot: string }[]>>();
+  if (tenses.length > 1) {
     for (const [entryId, options] of targets) {
-      const kept = options.filter((option) => perfecto.has(option.frame.id) === wanted);
-      if (kept.length > 0) out.set(entryId, kept);
+      for (const option of options) {
+        const tense = tenseOf.get(option.frame.id)!;
+        const forTense = byTense.get(tense) ?? new Map<string, { frame: Frame; slot: string }[]>();
+        byTense.set(tense, forTense);
+        forTense.set(entryId, [...(forTense.get(entryId) ?? []), option]);
+      }
     }
-    return out;
-  };
-  const byTense =
-    perfecto.size > 0 && perfecto.size < sentences.frames.length
-      ? { perfecto: inTense(true), presente: inTense(false) }
-      : undefined;
+  }
+  const odds = tenseOdds(tenses);
   /** The targets to try for the next sentence, in order: its tense's, then any. */
   const targetsToTry = () => {
-    if (!byTense) return [targets];
-    return [random() < PERFECTO_SHARE ? byTense.perfecto : byTense.presente, targets];
+    if (byTense.size === 0) return [targets];
+    const roll = random();
+    const tense = (odds.find(([, upTo]) => roll < upTo) ?? odds.at(-1)!)[0];
+    return [byTense.get(tense) ?? new Map(), targets];
   };
   // Every other practiced word a sentence can hold, the longest unseen first.
   // Aimed at only due words, a new learner saw no sentences until the day after

@@ -1,12 +1,23 @@
 import { useState, type FormEvent } from "react";
 import Button from "../app/Button.tsx";
-import { SESSION_SIZES, type Theme } from "../app/local.ts";
+import { leaveOnEscape } from "../app/shortcuts.ts";
+import { OPTIONAL_TENSES, SESSION_SIZES, type Theme } from "../app/local.ts";
 import { releaseNotes } from "../app/releaseNote.ts";
 import { useStore } from "../app/store-context.ts";
 import { REPO } from "../lib/commits.ts";
 import { today } from "../lib/dates.ts";
 import { noteDate, noteHistory } from "../lib/releaseNote.ts";
 import styles from "./SettingsScreen.module.css";
+
+/** The tenses a class reaches later, each opted into here (board S3), with what it looks like. */
+const OPTIONAL_TENSE_ROWS: {
+  id: (typeof OPTIONAL_TENSES)[number];
+  name: string;
+  example: string;
+}[] = [
+  { id: "perfecto", name: "Pretérito perfecto", example: "he comido · has visto · lo hemos hecho" },
+  { id: "futuro", name: "Futuro simple", example: "comeré · verás · lo haremos" },
+];
 
 /**
  * Settings, in the order of board S3: name, What's new, Appearance, Session
@@ -16,7 +27,6 @@ export default function SettingsScreen() {
   const { name, setName, theme, setTheme, sessionSize, setSessionSize, tenses, setTenses } =
     useStore();
   const [draft, setDraft] = useState(name ?? "");
-  const perfecto = tenses.includes("perfecto");
 
   const changed = draft.trim() !== "" && draft.trim() !== name;
   const latest = noteHistory(releaseNotes, today())[0];
@@ -44,6 +54,7 @@ export default function SettingsScreen() {
               setDraft(event.target.value);
             }}
             autoComplete="given-name"
+            onKeyDown={leaveOnEscape}
           />
           {changed ? (
             <Button type="submit" shortcut="Enter" className={styles.save} casing="mixed">
@@ -134,25 +145,34 @@ export default function SettingsScreen() {
             </span>
             <input type="checkbox" className={styles.tenseBox} checked disabled />
           </label>
-          <label className={styles.tense}>
-            <span className={styles.tenseText}>
-              <span className={styles.tenseName} lang="es">
-                Pretérito perfecto
-              </span>
-              <span className={styles.tenseExample} lang="es">
-                he comido · has visto · lo hemos hecho
-              </span>
-            </span>
-            <input
-              id="settings-perfecto"
-              type="checkbox"
-              className={styles.tenseBox}
-              checked={perfecto}
-              onChange={() => {
-                setTenses(perfecto ? [] : ["perfecto"]);
-              }}
-            />
-          </label>
+          {OPTIONAL_TENSE_ROWS.map(({ id, name: tenseName, example }) => {
+            const ticked = tenses.includes(id);
+            return (
+              <label key={id} className={styles.tense}>
+                <span className={styles.tenseText}>
+                  <span className={styles.tenseName} lang="es">
+                    {tenseName}
+                  </span>
+                  <span className={styles.tenseExample} lang="es">
+                    {example}
+                  </span>
+                </span>
+                <input
+                  id={`settings-${id}`}
+                  type="checkbox"
+                  className={styles.tenseBox}
+                  checked={ticked}
+                  onChange={() => {
+                    setTenses(
+                      OPTIONAL_TENSES.filter((one) =>
+                        one === id ? !ticked : tenses.includes(one),
+                      ),
+                    );
+                  }}
+                />
+              </label>
+            );
+          })}
         </div>
       </div>
 

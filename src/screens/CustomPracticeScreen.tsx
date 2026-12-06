@@ -36,7 +36,7 @@ function AllPills({
 }: {
   /** What All says for this row: "All types", "All categories". */
   allLabel: string;
-  /** An item can be greyed out on its own: word exercises when only the perfecto is chosen. */
+  /** An item can be greyed out on its own: word exercises when no tense chosen has them. */
   items: { id: string; label: string; disabled?: boolean; lang?: string }[];
   chosen: string[];
   onChange: (chosen: string[]) => void;
@@ -85,6 +85,7 @@ function AllPills({
 const TENSE_PILLS: { id: Tense; label: string; lang: string }[] = [
   { id: "presente", label: "Presente", lang: "es" },
   { id: "perfecto", label: "Pretérito perfecto", lang: "es" },
+  { id: "futuro", label: "Futuro simple", lang: "es" },
 ];
 
 /**
@@ -92,7 +93,8 @@ const TENSE_PILLS: { id: Tense; label: string; lang: string }[] = [
  * and categories, then start. The choice is kept for next time. Problem words
  * ignore categories, so those grey out while it is chosen. Once a tense beyond
  * the present is opted into in Settings, a Verb Tenses row narrows the sentences
- * to one; the perfecto alone is only in sentences, so word exercises grey out.
+ * to some of the ticked ones; the perfecto and the futuro are only in sentences,
+ * so without the present word exercises grey out.
  */
 export default function CustomPracticeScreen() {
   const { entries, progress, tenses } = useStore();
@@ -133,17 +135,23 @@ export default function CustomPracticeScreen() {
 
   // With nothing on the list, Problem words cannot be chosen, whatever was saved.
   const problems = choice.words === "problems" && troubled > 0;
-  // The Verb Tenses row exists only once a tense beyond the present is opted into;
-  // until then a saved choice is kept but has no effect.
+  // The Verb Tenses row exists only once a tense beyond the present is opted into,
+  // and offers the present and the ticked ones; a saved choice of one since
+  // unticked is kept but has no effect.
   const tensesShown = tenses.length > 0;
-  const tense = tensesShown && choice.tenses.length === 1 ? choice.tenses[0] : undefined;
-  const sentencesOnly = tense !== undefined && tense !== "presente";
+  const tensePills = TENSE_PILLS.filter(
+    (pill) => pill.id === "presente" || (tenses as string[]).includes(pill.id),
+  );
+  const chosenTenses = tensesShown
+    ? choice.tenses.filter((id) => tensePills.some((pill) => pill.id === id))
+    : [];
+  const sentencesOnly = chosenTenses.length > 0 && !chosenTenses.includes("presente");
   const isSentence = (id: string) =>
     EXERCISES.find((exercise) => exercise.id === id)?.group === "Sentences";
 
   function start() {
     const params = new URLSearchParams({ scope: problems ? "problems" : "all" });
-    // The perfecto alone has only sentences: drop word exercises, and with none
+    // The later tenses have only sentences: drop word exercises, and with none
     // left (only word types were chosen) take every sentence one.
     const exercises = sentencesOnly
       ? choice.exercises.filter(isSentence).length > 0
@@ -151,7 +159,7 @@ export default function CustomPracticeScreen() {
         : EXERCISES.filter((exercise) => exercise.group === "Sentences").map(({ id }) => id)
       : choice.exercises;
     if (exercises.length > 0) params.set("exercise", exercises.join(","));
-    if (tense) params.set("tense", tense);
+    if (chosenTenses.length > 0) params.set("tense", chosenTenses.join(","));
     if (!problems && choice.tags.length > 0) params.set("tags", choice.tags.join(","));
     void navigate(`/quiz?${params.toString()}`);
   }
@@ -206,8 +214,8 @@ export default function CustomPracticeScreen() {
           <h2 className={styles.heading}>Verb Tenses</h2>
           <AllPills
             allLabel="All tenses"
-            items={TENSE_PILLS}
-            chosen={choice.tenses}
+            items={tensePills}
+            chosen={chosenTenses}
             onChange={(chosen) => {
               setChoice((current) => ({ ...current, tenses: chosen }));
             }}

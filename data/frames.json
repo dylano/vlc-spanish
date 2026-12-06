@@ -9320,6 +9320,546 @@
         }
       },
       "cloze": ["v", "c"]
+    },
+    {
+      "id": "futuro-plans",
+      "grammar": ["futuro-simple", "verb-conjugation", "time"],
+      "subjects": ["yo", "tu", "nosotros", "vosotros", "ellos"],
+      "es": "{t} {v}.",
+      "en": "{S} {v} {t}.",
+      "slots": {
+        "t": {
+          "kind": "glue",
+          "group": "soon-times"
+        },
+        "v": {
+          "kind": "verb",
+          "ids": [
+            "trabajar",
+            "estudiar",
+            "leer",
+            "salir",
+            "jugar",
+            "practicar",
+            "bailar",
+            "cenar",
+            "hacer-deporte",
+            "hacer-la-compra",
+            "ir-de-compras"
+          ],
+          "subject": "@",
+          "tense": "futuro"
+        }
+      },
+      "cloze": ["v"]
+    },
+    {
+      "id": "futuro-buy",
+      "grammar": ["futuro-simple", "verb-conjugation", "articles"],
+      "subjects": ["yo", "tu", "nosotros", "vosotros", "ellos"],
+      "es": "{t} {v} {c:un}.",
+      "en": "{S} {v} {c:a} {t}.",
+      "slots": {
+        "t": {
+          "kind": "glue",
+          "group": "coming-times"
+        },
+        "v": {
+          "kind": "verb",
+          "ids": ["comprar"],
+          "subject": "@",
+          "tense": "futuro"
+        },
+        "c": {
+          "kind": "noun",
+          "ids": [
+            "camisa",
+            "chaqueta",
+            "falda",
+            "vestido",
+            "jersey",
+            "bolso",
+            "cinturon",
+            "bufanda",
+            "abrigo",
+            "gorro",
+            "gorra",
+            "sombrero",
+            "corbata"
+          ]
+        }
+      },
+      "cloze": ["v", "c"]
+    },
+    {
+      "id": "futuro-travel",
+      "grammar": ["futuro-simple", "verb-conjugation", "travel"],
+      "subjects": ["yo", "tu", "nosotros", "vosotros", "ellos"],
+      "es": "{t} {v} a {g}.",
+      "en": "{S} {v} to {g} {t}.",
+      "slots": {
+        "t": {
+          "kind": "glue",
+          "group": "coming-times"
+        },
+        "v": {
+          "kind": "verb",
+          "ids": ["viajar", "ir"],
+          "subject": "@",
+          "tense": "futuro"
+        },
+        "g": {
+          "kind": "glue",
+          "group": "cities"
+        }
+      },
+      "cloze": ["v"]
+    },
+    {
+      "id": "futuro-tomorrow-morning",
+      "grammar": ["futuro-simple", "verb-conjugation", "daily-routine"],
+      "subjects": ["yo", "tu", "el", "nosotros", "vosotros", "ellos"],
+      "es": "Mañana {v} {m}.",
+      "en": "Tomorrow {S} {v} {m}.",
+      "slots": {
+        "v": {
+          "kind": "verb",
+          "ids": [
+            "levantarse",
+            "ducharse",
+            "desayunar",
+            "vestirse",
+            "ir-al-trabajo",
+            "llegar-al-trabajo"
+          ],
+          "subject": "@",
+          "tense": "futuro"
+        },
+        "m": {
+          "kind": "glue",
+          "group": "morning-times"
+        }
+      },
+      "cloze": ["v"]
+    },
+    {
+      "id": "futuro-tonight",
+      "grammar": ["futuro-simple", "verb-conjugation", "daily-routine"],
+      "subjects": ["yo", "tu", "el", "nosotros", "vosotros", "ellos"],
+      "es": "Esta noche {v} {n}.",
+      "en": "Tonight {S} {v} {n}.",
+      "slots": {
+        "v": {
+          "kind": "verb",
+          "ids": ["cenar", "acostarse", "volver"],
+          "subject": "@",
+          "tense": "futuro"
+        },
+        "n": {
+          "kind": "glue",
+          "group": "night-times"
+        }
+      },
+      "cloze": ["v"]
+    },
+    {
+      "id": "futuro-not",
+      "grammar": ["futuro-simple", "negation"],
+      "subjects": ["yo", "tu", "nosotros", "vosotros", "ellos"],
+      "es": "{t} no {v}.",
+      "en": "{S} {v:not} {t}.",
+      "slots": {
+        "t": {
+          "kind": "glue",
+          "group": "coming-times"
+        },
+        "v": {
+          "kind": "verb",
+          "ids": [
+            "trabajar",
+            "estudiar",
+            "salir",
+            "practicar",
+            "hacer-deporte",
+            "ir-de-compras",
+            "viajar"
+          ],
+          "subject": "@",
+          "tense": "futuro"
+        }
+      },
+      "cloze": ["v"]
+    },
+    {
+      "id": "futuro-relative",
+      "grammar": ["futuro-simple", "third-person"],
+      "es": "Mi {n} {v} {t}.",
+      "en": "My {n} {v} {t}.",
+      "slots": {
+        "n": {
+          "kind": "noun",
+          "tags": ["family"],
+          "number": "sg",
+          "exclude": ["mujer"]
+        },
+        "v": {
+          "kind": "verb",
+          "ids": ["volver", "llegar", "salir"],
+          "subject": "n",
+          "tense": "futuro"
+        },
+        "t": {
+          "kind": "word",
+          "ids": ["pronto", "manana-2", "luego"]
+        }
+      },
+      "cloze": ["v", "n", "t"]
+    },
+    {
+      "id": "futuro-question",
+      "grammar": ["futuro-simple", "questions"],
+      "subjects": ["tu", "vosotros"],
+      "es": "¿{v} {t}?",
+      "en": "{v:aux} {S} {v:base} {t}?",
+      "slots": {
+        "v": {
+          "kind": "verb",
+          "ids": [
+            "trabajar",
+            "estudiar",
+            "leer",
+            "salir",
+            "jugar",
+            "practicar",
+            "bailar",
+            "cenar",
+            "hacer-deporte",
+            "hacer-la-compra",
+            "ir-de-compras"
+          ],
+          "subject": "@",
+          "tense": "futuro"
+        },
+        "t": {
+          "kind": "glue",
+          "group": "soon-times"
+        }
+      },
+      "cloze": ["v"]
+    },
+    {
+      "id": "futuro-what-do",
+      "grammar": ["futuro-simple", "questions"],
+      "subjects": ["tu", "vosotros", "ellos"],
+      "es": "¿Qué {v} {t}?",
+      "en": "What {v:aux} {S} {v:base} {t}?",
+      "slots": {
+        "v": {
+          "kind": "verb",
+          "ids": ["hacer"],
+          "subject": "@",
+          "tense": "futuro"
+        },
+        "t": {
+          "kind": "glue",
+          "group": "coming-times"
+        }
+      },
+      "cloze": ["v"]
+    },
+    {
+      "id": "futuro-visit",
+      "grammar": ["futuro-simple", "verb-conjugation", "family"],
+      "subjects": ["yo", "tu", "nosotros", "vosotros", "ellos"],
+      "es": "{t} {v} a mi {n}.",
+      "en": "{S} {v} my {n} {t}.",
+      "slots": {
+        "t": {
+          "kind": "glue",
+          "group": "coming-times"
+        },
+        "v": {
+          "kind": "verb",
+          "ids": ["visitar"],
+          "subject": "@",
+          "tense": "futuro"
+        },
+        "n": {
+          "kind": "noun",
+          "tags": ["family"],
+          "number": "sg",
+          "exclude": ["mujer"]
+        }
+      },
+      "cloze": ["v", "n"]
+    },
+    {
+      "id": "futuro-next-day",
+      "grammar": ["futuro-simple", "verb-conjugation", "days"],
+      "subjects": ["yo", "tu", "nosotros", "vosotros", "ellos"],
+      "es": "El próximo {d} {v}.",
+      "en": "{S} {v} next {d}.",
+      "slots": {
+        "d": {
+          "kind": "noun",
+          "tags": ["days"],
+          "number": "sg"
+        },
+        "v": {
+          "kind": "verb",
+          "ids": [
+            "trabajar",
+            "estudiar",
+            "leer",
+            "salir",
+            "jugar",
+            "practicar",
+            "bailar",
+            "cenar",
+            "hacer-deporte",
+            "hacer-la-compra",
+            "ir-de-compras",
+            "viajar",
+            "ir-de-viaje"
+          ],
+          "subject": "@",
+          "tense": "futuro"
+        }
+      },
+      "cloze": ["v", "d"]
+    },
+    {
+      "id": "futuro-have-to",
+      "grammar": ["futuro-simple", "tener-que", "infinitive"],
+      "subjects": ["yo", "tu", "nosotros", "vosotros", "ellos"],
+      "es": "{t} {v} {a}.",
+      "en": "{S} {v} {a:base} {t}.",
+      "slots": {
+        "t": {
+          "kind": "glue",
+          "group": "soon-times"
+        },
+        "v": {
+          "kind": "verb",
+          "ids": ["tener-que"],
+          "subject": "@",
+          "tense": "futuro"
+        },
+        "a": {
+          "kind": "verb",
+          "ids": [
+            "estudiar",
+            "trabajar",
+            "leer",
+            "practicar",
+            "hacer-deporte",
+            "hacer-la-compra",
+            "ir-al-trabajo",
+            "ir-de-compras"
+          ],
+          "subject": "inf"
+        }
+      },
+      "cloze": ["v", "a"]
+    },
+    {
+      "id": "futuro-buy-it",
+      "grammar": ["futuro-simple", "object-pronouns", "questions"],
+      "es": "¿{v} {c:el}?\nSí, {p} {w} {t}.",
+      "en": "{v:aux} you {v:base} {c:the}?\nYes, I {w} {p} {t}.",
+      "slots": {
+        "v": {
+          "kind": "verb",
+          "ids": ["comprar"],
+          "subject": "tu",
+          "tense": "futuro"
+        },
+        "c": {
+          "kind": "noun",
+          "ids": [
+            "pan",
+            "queso",
+            "cafe",
+            "leche",
+            "agua",
+            "vino",
+            "tortilla",
+            "helado",
+            "pollo",
+            "arroz",
+            "jamon",
+            "chorizo"
+          ]
+        },
+        "p": {
+          "kind": "pronoun",
+          "agree": "c"
+        },
+        "w": {
+          "kind": "verb",
+          "ids": ["comprar"],
+          "subject": "yo",
+          "tense": "futuro",
+          "same": "v"
+        },
+        "t": {
+          "kind": "glue",
+          "group": "soon-times"
+        }
+      },
+      "cloze": ["p", "w", "c"]
+    },
+    {
+      "id": "futuro-eat",
+      "grammar": ["futuro-simple", "verb-conjugation", "food"],
+      "subjects": ["yo", "tu", "nosotros", "vosotros", "ellos"],
+      "es": "{t} {v} {c}.",
+      "en": "{S} {v} {c} {t}.",
+      "slots": {
+        "t": {
+          "kind": "glue",
+          "group": "soon-times"
+        },
+        "v": {
+          "kind": "verb",
+          "ids": ["comer"],
+          "subject": "@",
+          "tense": "futuro",
+          "gloss": "to eat"
+        },
+        "c": {
+          "kind": "noun",
+          "ids": ["pollo", "arroz", "queso", "jamon", "chorizo", "tortilla", "ensalada", "helado"]
+        }
+      },
+      "cloze": ["v", "c"]
+    },
+    {
+      "id": "futuro-bring",
+      "grammar": ["futuro-simple", "verb-conjugation", "questions"],
+      "subjects": ["tu", "vosotros"],
+      "es": "¿{v} {c:el}?",
+      "en": "{v:aux} {S} {v:base} {c:the}?",
+      "slots": {
+        "v": {
+          "kind": "verb",
+          "ids": ["traer"],
+          "subject": "@",
+          "tense": "futuro"
+        },
+        "c": {
+          "kind": "noun",
+          "ids": [
+            "pan",
+            "queso",
+            "cafe",
+            "leche",
+            "agua",
+            "vino",
+            "tortilla",
+            "helado",
+            "pollo",
+            "arroz",
+            "jamon",
+            "chorizo"
+          ]
+        }
+      },
+      "cloze": ["v", "c"]
+    },
+    {
+      "id": "futuro-wear",
+      "grammar": ["futuro-simple", "verb-conjugation", "clothing"],
+      "subjects": ["yo", "tu", "el"],
+      "es": "Mañana {v} {c:un}.",
+      "en": "{S} {v} {c:a} tomorrow.",
+      "slots": {
+        "v": {
+          "kind": "verb",
+          "ids": ["llevar"],
+          "subject": "@",
+          "tense": "futuro"
+        },
+        "c": {
+          "kind": "noun",
+          "ids": [
+            "camisa",
+            "chaqueta",
+            "falda",
+            "vestido",
+            "jersey",
+            "cinturon",
+            "bufanda",
+            "abrigo",
+            "gorro",
+            "gorra",
+            "sombrero",
+            "corbata"
+          ]
+        }
+      },
+      "cloze": ["v", "c"]
+    },
+    {
+      "id": "futuro-day-have-to",
+      "grammar": ["futuro-simple", "tener-que", "days"],
+      "subjects": ["yo", "tu", "nosotros", "vosotros", "ellos"],
+      "es": "El próximo {d} {v} {a}.",
+      "en": "{S} {v} {a:base} next {d}.",
+      "slots": {
+        "d": {
+          "kind": "noun",
+          "tags": ["days"],
+          "number": "sg"
+        },
+        "v": {
+          "kind": "verb",
+          "ids": ["tener-que"],
+          "subject": "@",
+          "tense": "futuro"
+        },
+        "a": {
+          "kind": "verb",
+          "ids": [
+            "estudiar",
+            "trabajar",
+            "leer",
+            "practicar",
+            "hacer-deporte",
+            "hacer-la-compra",
+            "ir-al-trabajo",
+            "ir-de-compras"
+          ],
+          "subject": "inf"
+        }
+      },
+      "cloze": ["v", "d"]
+    },
+    {
+      "id": "futuro-relative-day",
+      "grammar": ["futuro-simple", "third-person", "days"],
+      "es": "Mi {n} {v} el próximo {d}.",
+      "en": "My {n} {v} next {d}.",
+      "slots": {
+        "n": {
+          "kind": "noun",
+          "tags": ["family"],
+          "number": "sg",
+          "exclude": ["mujer"]
+        },
+        "v": {
+          "kind": "verb",
+          "ids": ["volver", "llegar", "viajar", "trabajar"],
+          "subject": "n",
+          "tense": "futuro"
+        },
+        "d": {
+          "kind": "noun",
+          "tags": ["days"],
+          "number": "sg"
+        }
+      },
+      "cloze": ["v", "n", "d"]
     }
   ]
 }

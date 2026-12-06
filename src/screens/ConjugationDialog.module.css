@@ -176,7 +176,8 @@
 }
 
 /* The participle, under the table (board D4): a ruled row like the table's, its
-   label above the form, and "irregular" where it breaks the -ado/-ido rule. */
+   label above the form, and "irregular" where it breaks the -ado/-ido rule. The
+   futuro's row below it is the same. */
 .participle {
   display: flex;
   align-items: center;
@@ -185,6 +186,11 @@
   padding: 10px 0;
   border-top: 1px solid var(--raised-edge);
   border-bottom: 1px solid var(--raised-edge);
+}
+
+/* The futuro's row, straight after a regular participle's, shares its rule. */
+.participle + .participle {
+  border-top: 0;
 }
 
 .participle .label {

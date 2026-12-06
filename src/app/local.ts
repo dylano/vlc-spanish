@@ -1,5 +1,5 @@
 import { progressBlobSchema, type ProgressBlob } from "../lib/schema.ts";
-import type { Tense } from "../lib/sentences/frames.ts";
+import { TENSES, type Tense } from "../lib/sentences/frames.ts";
 
 /*
  * Everything the app remembers lives in this browser's local storage: the
@@ -100,14 +100,21 @@ export function writeSessionSize(size: number, store: Storage | undefined = stor
   }
 }
 
+/** The tenses a learner can opt into, in the order Settings lists them. */
+export const OPTIONAL_TENSES = TENSES.filter(
+  (tense): tense is Exclude<Tense, "presente"> => tense !== "presente",
+);
+
 /**
  * The tenses opted into in Settings, beyond the present, which every learner
- * has: [] until the class reaches the pretérito perfecto, then ["perfecto"].
+ * has: [] until the class reaches the pretérito perfecto or the futuro, then
+ * those, always in the order of TENSES whatever order they were ticked in.
  */
 export function readTenses(store: Storage | undefined = storage()): Tense[] {
   try {
     const raw = store?.getItem(TENSES_KEY);
-    return raw && (JSON.parse(raw) as unknown[]).includes("perfecto") ? ["perfecto"] : [];
+    const saved = raw ? (JSON.parse(raw) as unknown[]) : [];
+    return OPTIONAL_TENSES.filter((tense) => Array.isArray(saved) && saved.includes(tense));
   } catch {
     return [];
   }

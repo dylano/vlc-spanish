@@ -2,10 +2,14 @@ import { describe, expect, it } from "vite-plus/test";
 import { entries } from "../../app/dictionary.ts";
 import type { VerbEntry } from "../schema.ts";
 import {
+  IRREGULAR_FUTURES,
   IRREGULAR_PARTICIPLES,
+  future,
+  futureForm,
   participle,
   perfectForm,
   regularForm,
+  regularFuture,
   regularParticiple,
   verbForm,
 } from "./conjugate.ts";
@@ -97,6 +101,62 @@ describe("the pretérito perfecto", () => {
       // Never hacido, volvido, escribido: what the rule makes of an irregular verb.
       const wrong = Object.keys(IRREGULAR_PARTICIPLES).map(regularParticiple);
       expect(wrong, entry.id).not.toContain(participle(entry, entries)!.form);
+    }
+  });
+});
+
+describe("the futuro simple", () => {
+  it("adds é to the whole infinitive, losing the accent of an -ír", () => {
+    expect(regularFuture("hablar")).toBe("hablaré");
+    expect(regularFuture("comer")).toBe("comeré");
+    expect(regularFuture("vivir")).toBe("viviré");
+    expect(regularFuture("ir")).toBe("iré");
+    expect(regularFuture("reír")).toBe("reiré");
+  });
+
+  it("uses a stored irregular futuro, and says what the rule would have made", () => {
+    expect(future(verb("tener"), entries)).toEqual({
+      form: "tendré",
+      irregular: true,
+      regular: "teneré",
+    });
+    expect(future(verb("comer"), entries)).toEqual({ form: "comeré", irregular: false });
+  });
+
+  it("gives a multi-word verb its first word's futuro", () => {
+    expect(future(verb("hacer-la-cama"), entries)?.form).toBe("haré");
+    expect(future(verb("salir-del-trabajo"), entries)?.form).toBe("saldré");
+    expect(future(verb("ir-al-trabajo"), entries)?.form).toBe("iré");
+  });
+
+  it("swaps the é for each person's ending, a reflexive pronoun first and the phrase after", () => {
+    expect(futureForm(verb("comer"), "yo", entries)).toBe("comeré");
+    expect(futureForm(verb("comer"), "tu", entries)).toBe("comerás");
+    expect(futureForm(verb("ser"), "el", entries)).toBe("será");
+    expect(futureForm(verb("vivir"), "nosotros", entries)).toBe("viviremos");
+    expect(futureForm(verb("tener"), "vosotros", entries)).toBe("tendréis");
+    expect(futureForm(verb("salir"), "ellos", entries)).toBe("saldrán");
+    expect(futureForm(verb("levantarse"), "el", entries)).toBe("se levantará");
+    expect(futureForm(verb("lavarse-los-dientes"), "nosotros", entries)).toBe(
+      "nos lavaremos los dientes",
+    );
+    expect(futureForm(verb("hacer-la-cama"), "ellos", entries)).toBe("harán la cama");
+    expect(futureForm(verb("tener-que"), "tu", entries)).toBe("tendrás que");
+  });
+
+  it("leaves gustar to the frames, which give it the pronoun of the person who likes", () => {
+    expect(futureForm(verb("gustar"), "yo", entries)).toBeUndefined();
+  });
+
+  it("has every other dictionary verb in every person, never an irregular made regular", () => {
+    // Never teneré, haceré, saliré: what the rule makes of an irregular verb.
+    const wrong = Object.keys(IRREGULAR_FUTURES).map(regularFuture);
+    for (const entry of entries) {
+      if (entry.pos !== "verb" || entry.verb.pattern === "gustar") continue;
+      for (const subject of ["yo", "tu", "el", "nosotros", "vosotros", "ellos"] as const) {
+        expect(futureForm(entry, subject, entries), `${entry.id} ${subject}`).toBeTruthy();
+      }
+      expect(wrong, entry.id).not.toContain(future(entry, entries)!.form);
     }
   });
 });
