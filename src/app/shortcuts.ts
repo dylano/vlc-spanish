@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, type KeyboardEvent as ReactKeyboardEvent } from "react";
 
 /*
  * Keyboard shortcuts for Buttons, on a computer. A Button with a shortcut carries
@@ -88,6 +88,18 @@ function press(event: KeyboardEvent) {
   if (!button) return;
   event.preventDefault();
   button.click();
+}
+
+/**
+ * For a field on a screen whose Esc goes somewhere (the Dictionary's search,
+ * the name in Settings): Esc there only leaves the field, keeping what was
+ * typed, and a second Esc does the screen's. Handled before the page-wide
+ * listener, which skips a key already handled.
+ */
+export function leaveOnEscape(event: ReactKeyboardEvent<HTMLElement>) {
+  if (event.key !== "Escape") return;
+  event.preventDefault();
+  event.currentTarget.blur();
 }
 
 /** Listens for every Button's shortcut; called once, at the top of the app. */

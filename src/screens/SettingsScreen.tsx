@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import Button from "../app/Button.tsx";
+import { leaveOnEscape } from "../app/shortcuts.ts";
 import { OPTIONAL_TENSES, SESSION_SIZES, type Theme } from "../app/local.ts";
 import { releaseNotes } from "../app/releaseNote.ts";
 import { useStore } from "../app/store-context.ts";
@@ -53,6 +54,7 @@ export default function SettingsScreen() {
               setDraft(event.target.value);
             }}
             autoComplete="given-name"
+            onKeyDown={leaveOnEscape}
           />
           {changed ? (
             <Button type="submit" shortcut="Enter" className={styles.save} casing="mixed">

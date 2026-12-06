@@ -151,10 +151,16 @@ so a key does exactly what a tap does.
 
 - **↵** is each screen's main button: Start practice, Submit, Check, Next, Done, Save, Empezar.
 - **Esc** is a back link, or ends a session. Mid-session it asks first (_End this session?_): Esc
-  again keeps going, ↵ ends it. A tap on the × still ends at once, and the × shows no keycap.
+  again keeps going, ↵ ends it. A tap on the × still ends at once, and the × shows no keycap. On the
+  Dictionary and Settings, which have no back link, Esc goes Home through the nav. In a field there
+  (the search, your name) Esc first only leaves the field, keeping what was typed (`leaveOnEscape`),
+  and a second Esc goes Home.
 - Letters are named for their button: on Home **G**eneral practice, **C**ustom practice and
-  **P**roblem words (no keycaps there, where they were noise); **P**ractice these; the Dictionary's
+  **P**roblem words, and the nav's **D**ictionary and **S**ettings (no keycaps there, where they were
+  noise; the nav's keys are set per screen in `AppShell.tsx`); **P**ractice these; the Dictionary's
   **F**ilter; **R** for another round on the summary; **M** for Practice more like this.
+- **/** on the Dictionary puts the cursor in the search, selecting what is there, as on many sites;
+  not while typing or with the conjugation dialog open.
 - Problem words handles its own keys: **↑/↓** move between the words and **Delete** removes one
   (see Problem words below). Its **Del** keycap is a `<Keycap label>`, since it is no Button's
   shortcut.
@@ -292,9 +298,10 @@ into components.
   Saturday" is just as exact as _el próximo sábado_, _el sábado que viene_ or _el sábado próximo_
   (and the same for _semana, mes, año_): the English cannot say which the sentence used, so for
   matching all three read alike (decided 2026-12-05). Word order is not relaxed: _Comeréis arroz esta
-  noche_ is good Spanish but not a match for _Esta noche comeréis arroz_. Accepting a leading time
-  phrase moved to the end was considered and left out (2026-12-05): the sentences lead with the time,
-  as Spain usually does, and the learner practises that habit. Anything else gets no verdict, since it may be
+  noche_ is good Spanish but not a match for _Esta noche comeréis arroz_. Accepting a time phrase in another place was considered and left out (2026-12-05). The sentences
+  follow Spain's usual order instead, and the learner practises it: the time leads when the verb
+  ending is the only subject (_Esta noche comeréis arroz_), but follows a named subject (_Mi sobrino
+  volverá el próximo lunes_) and ends a question (_¿Cenarás esta noche?_). Anything else gets no verdict, since it may be
   just as right. Nothing is
   scheduled, and the summary counts these apart from the score, with the exact matches as
   **perfect**: in a mixed session the Translate a sentence row reads "5 sentences, 2 perfect" (the

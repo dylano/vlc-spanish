@@ -1,5 +1,6 @@
-import { Fragment, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import Button from "../app/Button.tsx";
+import { leaveOnEscape } from "../app/shortcuts.ts";
 import { useStore } from "../app/store-context.ts";
 import { cardForms } from "../lib/forms.ts";
 import { buildSearchIndex, search } from "../lib/search.ts";
@@ -90,6 +91,24 @@ export default function DictionaryScreen() {
     [entries],
   );
 
+  // "/" jumps to the search, as on many sites, unless something is being typed
+  // or the conjugation dialog is open.
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target instanceof Element ? event.target : undefined;
+      if (target?.closest("input, textarea, select, [contenteditable]")) return;
+      if (document.querySelector("dialog[open]")) return;
+      event.preventDefault();
+      searchRef.current?.focus();
+      searchRef.current?.select();
+    }
+    globalThis.addEventListener("keydown", onKey);
+    return () => {
+      globalThis.removeEventListener("keydown", onKey);
+    };
+  }, []);
+
   const index = useMemo(() => buildSearchIndex(entries), [entries]);
   const filtered = useMemo(
     () => search(index, query).filter((entry) => (tag ? entry.tags.includes(tag) : true)),
@@ -116,6 +135,7 @@ export default function DictionaryScreen() {
           }}
           placeholder="Search Spanish or English"
           autoComplete="off"
+          onKeyDown={leaveOnEscape}
         />
         {query ? (
           <Button
