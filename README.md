@@ -100,6 +100,8 @@ scripts/
   validate-dictionary.ts   schema check with warnings, exits non-zero on error; gates the build
   validate-frames.ts       frame and glue checks against the dictionary; gates the build
   render-frames.ts         prints sample sentences from every frame, for reading through
+  render-perfect.ts        prints every verb's pretérito perfecto, Spanish and English
+  render-future.ts         prints every verb's futuro simple, Spanish and English
 data/
   dictionary.json          the dictionary, bundled into the app at build time
   frames.json              sentence frames
@@ -160,9 +162,10 @@ so a key does exactly what a tap does.
   a button reached with Tab; a button only clicked does not keep it. With a dialog open, only its
   buttons answer, and Esc closes it.
 
-`src/lib` deliberately has no React or network code in it. The grading and scheduling rules are the
-part of this app most worth getting right, so they are pure functions with tests rather than logic
-tangled into components.
+`src/lib` deliberately has no React in it, and its only network call is `fetchCommits` in
+`commits.ts` (the Version screen's GitHub request). The grading and scheduling rules are the part of
+this app most worth getting right, so they are pure functions with tests rather than logic tangled
+into components.
 
 ## Screens
 
@@ -288,7 +291,10 @@ tangled into components.
   the other gender a word is swapped only where it reads the same, never one that agrees. "Next
   Saturday" is just as exact as _el próximo sábado_, _el sábado que viene_ or _el sábado próximo_
   (and the same for _semana, mes, año_): the English cannot say which the sentence used, so for
-  matching all three read alike (decided 2026-12-05). Anything else gets no verdict, since it may be
+  matching all three read alike (decided 2026-12-05). Word order is not relaxed: _Comeréis arroz esta
+  noche_ is good Spanish but not a match for _Esta noche comeréis arroz_. Accepting a leading time
+  phrase moved to the end was considered and left out (2026-12-05): the sentences lead with the time,
+  as Spain usually does, and the learner practises that habit. Anything else gets no verdict, since it may be
   just as right. Nothing is
   scheduled, and the summary counts these apart from the score, with the exact matches as
   **perfect**: in a mixed session the Translate a sentence row reads "5 sentences, 2 perfect" (the
@@ -567,7 +573,7 @@ the deployed site has no endpoint that writes words at all.
    common ones (`IRREGULAR_FUTURES`) and fails without it, since the infinitive + é rule would teach
    _teneré_, and a phrase (_salir del trabajo_) takes its verb's. Read `vp run render:perfect` and
    `vp run render:future` after adding verbs: every verb's pretérito perfecto and futuro simple,
-   Spanish and English, one line each. The same script runs first in the Netlify build, so a file
+   Spanish and English, one line each. The validator runs first in the Netlify build, so a file
    that does not validate fails the deploy rather than reaching the app. `vp test` also parses the
    bundled file.
 
@@ -620,10 +626,9 @@ from the dictionary. The frame supplies the word order in both languages; the re
   hotel_; grading accepts the short form, and a gap answered with the full one says it shortens. A noun slot's `gender` pins it (`"m"`, `"f"`) for a sentence that only
   works one way — a beard belongs to _mi padre_, never _mi madre_ — and a word that cannot take that
   gender is passed over rather than rendered the other way.
-- **Glue words that are also entries** (`muy`, `bastante`, `también`, `cuando`) may fill a slot before
-  they are practiced, as they could when they were only glue, so a frame like _Mi tío es {q} alto_
-  keeps working for a new learner. A sentence is only ever _aimed_ at a practiced word, though, and
-  only practiced words are blanked, so a glue word is never asked before it has been met.
+- **Glue words that are also entries** (`muy`, `bastante`, `también`, `cuando`) fill slots like any
+  other entry, so a frame like _Mi tío es {q} alto_ works for a new learner. Sentences may be aimed
+  at, and blank, any dictionary word, practiced here or not (see [Fill in the Blank](#fill-in-the-blank)).
 - **Gustar-type verbs** (`gustar`, `encantar`): a verb slot with `liked` naming the slot of what is
   liked renders the person's pronoun plus the verb agreeing with that thing — _me gustan los zapatos_,
   _le gusta leer_, _a mis padres les encantan_ — while the English stays subject-first (_I like shoes_).
@@ -769,7 +774,8 @@ words in a tag flow straight into the frames that draw on it.
 stored `verb.participle` where it is irregular, else -ado/-ido, with _leído_ and _traído_ accented,
 and a phrase taking its first verb's), and `perfectForm` puts _haber_ before it, a reflexive
 pronoun first and the rest of a phrase after (_me he levantado_, _han hecho la cama_, _has tenido
-que_). _Gustar_ and the like are left to the frames (_me ha gustado_). English has
+que_). _Gustar_ and the like get no form here, since the person who likes comes first (_me ha
+gustado_); no frame uses them in the perfecto (below). English has
 `pastParticiple`, `perfectVerb` and `negatePerfectVerb` ("has gotten up", "hasn't had lunch"),
 with the irregular participles listed and American forms (_gotten_).
 
@@ -778,8 +784,8 @@ Frames: a verb slot with `"tense": "perfecto"` renders _haber_ and the participl
 `preterito-perfecto`, so More like this stays in the tense. English needs the two halves apart
 for what goes between them, so `{v:aux}` gives _have_/_has_ and `{v:pp}` the participle phrase
 ("{S} {v:aux} already {v:pp}" → "I have already gotten up"; "{v:aux} {S} {v:pp} yet?");
-`{v}` and `{v:not}` give "have eaten" and "haven't eaten". The validator allows `aux` and `pp`
-only on a perfecto verb, and `base` not on one. The baseline frames are a verb and its object
+`{v}` and `{v:not}` give "have eaten" and "haven't eaten". The validator allows `pp` only on a
+perfecto verb (`aux` on a perfecto or futuro one), and `base` not on a perfecto one. The baseline frames are a verb and its object
 with no time word, as English says it too: _He comido la manzana_ ("I have eaten the apple"),
 _Hemos comprado una camisa_, _He leído el libro_, _¿Has visto mi mochila?_ Clothes and food,
 most of the nouns, have frames beyond _comprar_ (_¿Has traído el pan?_, _¿Dónde has puesto mi
@@ -882,8 +888,8 @@ word pinned in the slot. So a gap usually reviews a word that is due.
   early review, which a right answer does not advance (see the scheduler notes).
 - **Several blanks**: a gap gets 1 blank half the time, 2 most of the rest, 3 occasionally
   (`BLANK_ODDS`), limited by how many slots the frame lists in `cloze`. The first blank is the word
-  the gap was aimed at; the others are further practiced words in the sentence not already used this
-  session. Each blank is its own card (`blankCards`), graded and scheduled on its own, and each counts
+  the gap was aimed at; the others are further words in the sentence that the session may ask
+  (within its category or the Problem words list) and has not already used. Each blank is its own card (`blankCards`), graded and scheduled on its own, and each counts
   as a word toward the session size. Two blanks side by side (_Sí, \_\_\_ \_\_\_._) give no sign
   where one word ends, so both words typed into the first are shared out (`spreadAnswer`): each
   blank takes as many words as its answer has, and the last of the run the rest, as if each had been
@@ -915,7 +921,7 @@ see some; sessions have as many sentences as before.
 
 **Trying out a grammar point**: `/quiz?exercise=gap,mistake&grammar=object-pronouns` keeps a
 session's sentences to frames whose `grammar` includes that name (any frame tag works, such as
-`gustar` or `negation`; an unknown name leaves every frame in). Word exercises are unaffected, so
+`gustar` or `negation`; an unknown name falls back to the tenses ticked in Settings). Word exercises are unaffected, so
 name sentence modes in `exercise`. It is for testing new frames and has no control in the app.
 It works whatever the learner has opted into, so
 `/quiz?exercise=gap,mistake,translate&grammar=preterito-perfecto` tries the perfecto frames
@@ -923,22 +929,24 @@ without ticking anything.
 
 ## Find the Mistake
 
-`src/lib/sentences/mistake.ts`. Like a gap, a mistake is aimed at a practiced word, due ones first (with the same fallback and cap): the frame is
+`src/lib/sentences/mistake.ts`. Like a gap, a mistake is aimed at any dictionary word, due ones first (with the same fallback and cap): the frame is
 rendered with that word pinned in a slot, and then **that slot** is broken, only in ways where the
 result really reads differently:
 
-| Kind                   | Example                            | Explanation shown                                        |
-| ---------------------- | ---------------------------------- | -------------------------------------------------------- |
-| agreement (adjective)  | _Mi madre es tímido._              | madre is feminine singular, so tímida                    |
-| number (adjective)     | _Mis nietos son perezoso._         | nietos is masculine plural, so perezosos                 |
-| agreement (profession) | _Mi mujer es diseñador de moda._   | it describes mujer, who is female, so diseñadora de moda |
-| person (verb)          | _Mi primo os vestís a las seis._   | for primo it is se viste                                 |
-| number (gustar)        | _Me gusta los zapatos._            | los zapatos is plural, so me gustan                      |
-| agreement (pronoun)    | _¿Tienes el queso? Sí, la tengo._  | it stands for queso, masculine singular, so lo           |
-| word                   | _Hablo con mi sobrino._ ("cousin") | the sentence means cousin: primo                         |
-| hay-estar              | _En mi barrio está un cine._       | hay says what there is: hay un cine                      |
-| muy-mucho              | _Mi barrio es mucho tranquilo._    | before an adjective it is muy: muy tranquilo             |
-| tambien-tampoco        | _No me gusta el té. A mí también._ | agreeing with a negative sentence is tampoco             |
+| Kind                   | Example                            | Explanation shown                                              |
+| ---------------------- | ---------------------------------- | -------------------------------------------------------------- |
+| agreement (adjective)  | _Mi madre es tímido._              | madre is feminine singular, so tímida                          |
+| number (adjective)     | _Mis nietos son perezoso._         | nietos is masculine plural, so perezosos                       |
+| agreement (profession) | _Mi mujer es diseñador de moda._   | it describes mujer, who is female, so diseñadora de moda       |
+| person (verb)          | _Mi primo os vestís a las seis._   | for primo it is se viste                                       |
+| number (gustar)        | _Me gusta los zapatos._            | los zapatos is plural, so me gustan                            |
+| agreement (pronoun)    | _¿Tienes el queso? Sí, la tengo._  | it stands for queso, masculine singular, so lo                 |
+| word                   | _Hablo con mi sobrino._ ("cousin") | the sentence means cousin: primo                               |
+| hay-estar              | _En mi barrio está un cine._       | hay says what there is: hay un cine                            |
+| muy-mucho              | _Mi barrio es mucho tranquilo._    | before an adjective it is muy: muy tranquilo                   |
+| tambien-tampoco        | _No me gusta el té. A mí también._ | agreeing with a negative sentence is tampoco                   |
+| participle (perfecto)  | _Mi padre no ha volvido._          | vuelto is irregular, not volvido: ha vuelto                    |
+| future-stem (futuro)   | _Mañana tenerás que trabajar._     | the futuro of tener is irregular: tendrás que, not tenerás que |
 
 A **word** swap puts in another word that fits the slot exactly as the right one does — same gender
 and number (so the article shown stays right), same person for a verb — and that means something
@@ -997,9 +1005,11 @@ Phases 1 and 2 are complete and deployed at [vlc-spanish.netlify.app](https://vl
 - **Problem words**: a list of every word missed, most first, with Practice these
 - **What's new**: a release note on Home, written by hand in `data/release-note.json`
 - **Settings**: name, every release note (What's new), light or dark, session length (10–30
-  words), verb tenses (the pretérito perfecto as an opt-in), and the recent commits
-- **Pretérito perfecto**: opted into in Settings; a third of the sentences once on, or on its own
-  from Custom practice; every verb's participle in the Dictionary
+  words), verb tenses (the pretérito perfecto and the futuro simple as opt-ins), and the recent
+  commits
+- **Pretérito perfecto** and **futuro simple**: each opted into in Settings; a third of the
+  sentences each once on, or chosen from Custom practice; every verb's participle and futuro in the
+  Dictionary
 - **Single-user and fully static**: name on first start, everything in local storage, no server;
   installable PWA with the app shell cached offline
 
