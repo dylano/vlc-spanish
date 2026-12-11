@@ -734,3 +734,150 @@
     margin-top: 12px;
   }
 }
+
+/* ---- Dictation (boards L1 and R2 on the Dictation mockups) ---- */
+
+/* While writing: a large Play where the prompt would be, since the sound is
+   the question, with how often it has played and Slower beside it. */
+.listen {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.playButton {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: pointer;
+  transition: box-shadow 160ms ease;
+}
+
+.playButton svg {
+  width: 36px;
+  height: 36px;
+  fill: var(--on-accent);
+}
+
+.playButton:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+/* A soft ring while it speaks. */
+.playButtonOn {
+  box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .playButton {
+    transition: none;
+  }
+}
+
+.listenSide {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.listenState {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1.375rem;
+  line-height: 1.2;
+  color: var(--muted);
+}
+
+/* Slower and Play again: quiet pills, like Practice more like this. */
+.listenPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.875rem;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+
+.listenPillIcon {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.listenAgain {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dictationAnswer {
+  margin-top: 28px;
+}
+
+.compare .dictationVerdict {
+  margin: 16px 0 14px;
+}
+
+/* The differences, picked out: in what was said, a word left out or misheard
+   in red; in what was typed, the word that should not be there struck out. A
+   missed accent is amber in both. */
+.markMissed,
+.markAccent {
+  border-radius: 3px;
+  padding: 0 3px;
+  margin: 0 -3px;
+  /* A run that wraps keeps its rounded ends on each line. */
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.markMissed {
+  background: color-mix(in srgb, var(--wrong) 16%, transparent);
+}
+
+.markAccent {
+  background: color-mix(in srgb, var(--hard) 18%, transparent);
+}
+
+.markWrong {
+  color: var(--wrong);
+  text-decoration: line-through;
+}
+
+.compareYours .markAccent {
+  color: var(--hard);
+  background: none;
+}
+
+.meaningLabel {
+  margin-top: 20px;
+}
+
+.meaning {
+  margin: 0;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1.25rem;
+  line-height: 1.35;
+  color: var(--muted);
+  white-space: pre-line;
+}

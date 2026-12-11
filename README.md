@@ -82,8 +82,9 @@ src/lib/          pure logic, no React, thoroughly tested
   commits.ts        recent commits from GitHub, for the Version screen
   random.ts         seedable shuffle
   sentences/        sentence frames: renderer and checks (frames.ts), gaps (gap.ts), mistakes
-                    (mistake.ts), translations (translate.ts), Spanish verb forms (conjugate.ts:
-                    the present, participles, the pretérito perfecto and the futuro simple),
+                    (mistake.ts), translations (translate.ts), dictations (dictation.ts), Spanish
+                    verb forms (conjugate.ts: the present, participles, the pretérito perfecto
+                    and the futuro simple),
                     English inflection (english.ts, past participles and "will" included)
   dates.ts          ISO calendar-date maths in whole local days
   slug.ts           stable entry ids
@@ -94,7 +95,7 @@ src/
   screens/        one file per screen, each with a CSS module beside it
                   (ConjugationDialog is the Dictionary's verb table, a dialog rather than a screen)
     quiz/           one component per exercise (typed and gaps, multiple choice, matching, find the
-                    mistake, translate), and the list of them (exercises.ts) Custom practice
+                    mistake, translate, dictation), and the list of them (exercises.ts) Custom practice
                     offers; QuizScreen runs the session
 scripts/
   validate-dictionary.ts   schema check with warnings, exits non-zero on error; gates the build
@@ -232,8 +233,11 @@ into components.
   them as General practice does; any other choice goes to the URL as a list
   (`tense=perfecto,futuro`). The later tenses are only in sentences, so without _Presente_ the word
   exercises grey out and are left out of the session (with only word exercises chosen, every
-  sentence exercise is used instead). Until a later tense is ticked the row is not there, and a
-  saved choice of a tense since unticked has no effect.
+  sentence exercise is used instead, Dictation apart). Until a later tense is ticked the row is not
+  there, and a saved choice of a tense since unticked has no effect. **Dictation** is a pill among
+  the sentence exercises and only plays when chosen: All types leaves it out. On a device with no
+  Spanish voice it greys out, with a line saying why; while the browser is still listing its voices
+  it stays offered.
 - **Quiz** — one prompt at a time, typed answer, inline verdict, progress bar, and a summary
   listing what to look at again. Nouns are prompted with "include the article"; the other way round, a Spanish noun is
   shown with its article (_la manzana_, _el agua_, _el/la estudiante_), as in the Dictionary. A session is full
@@ -325,6 +329,28 @@ into components.
   turn, and the session grows (the progress bar with it). Translations stay unscored throughout. Some
   structures span several patterns (a verb with _mucho_ in one, with _dos veces a la semana_ in
   another); grouping those so the extra sentences mix them is a possible next step.
+  **Dictation**: the phone says a Spanish sentence and the learner writes it down
+  (`DictationExercise`; boards L1 and R2 on the Dictation mockups,
+  <https://claude.ai/code/artifact/fbfc1e28-1ab9-4f46-baef-63aefc6b008e>). The sentences are the
+  ones Translate a sentence makes, heard instead of read. A large Play stands where the prompt would
+  be, since the sound is the question; beside it, how often it has played and **Slower** (0.6×,
+  picked by ear on the Voice Test page). It plays once on arrival (Safari waits for a first tap) and
+  again as often as asked, which costs nothing. Tapping Play keeps the keyboard up. After Submit, as
+  in Translate, **You wrote** sits above **What was said**, each difference picked out
+  (`checkDictation` in `src/lib/sentences/dictation.ts`): in what was said, a word left out or
+  misheard is shaded red and a missed accent amber; in what was typed, a word that wasn't said is
+  struck out. Words are lined up by the longest run they share, so one word dropped doesn't throw
+  off the rest. **It means** gives the English under it, and Play again and Slower stay. Unlike a
+  translation there is exactly one right answer, so there is a verdict: **Correct** ignoring
+  capitals and punctuation, **Almost** when only accents (or an ñ) are wrong, **Not quite**
+  otherwise. Like a translation, though, it schedules nothing and never puts a word on Problem
+  words (decided 2026-12-11); the summary counts the correct ones as perfect ("● 6 perfect
+  sentences!"). It is the one exercise a session has only when chosen by name (`CHOSEN_ONLY`): never
+  in General practice, nor in Custom practice's All types, since a session that suddenly talks would
+  be unwelcome on a bus. No key replays it on a computer: letters type, and Play is a tap away.
+  The voice is the device's own (see Voice Test, below): `speakSpanish` in `src/app/speech.ts`
+  takes the best Spanish voice there is when it speaks, and when an online one fails mid-sentence,
+  starts again in the best voice on the device.
 - **Problem words** (`/problems`) — every word missed at least once, most missed first, with the
   count and, when the last answer was wrong, "recent miss" (`src/lib/problems.ts`: `lapses` summed over both
   directions; ties put a word still wrong first, then the lower ease). Only a **wrong** answer counts:
@@ -432,9 +458,8 @@ rev-parse` locally, marked "+ local changes" when the tree is dirty), injected a
   page; the other options put the notes inside the Version screen, beside or among the commits
   (board D threaded each note above the change that shipped it). The notes are written for
   learners and the commits for the developer, so they get separate screens, one tap apart.
-- **Voice Test** (`/voice-test`) is linked from nowhere. It is for hearing how a phone reads Spanish
-  before Dictation (a planned sentence exercise: hear a sentence, type it) is built on the same
-  voices. It lists the device's Spanish voices, best first, and plays sentences from the patterns,
+- **Voice Test** (`/voice-test`) is linked from nowhere. It is for hearing how a device reads
+  Spanish, with the voices Dictation uses. It lists the device's Spanish voices, best first, and plays sentences from the patterns,
   each picked for something hard to hear, at three speeds, plus any sentence typed in. The voices
   are the device's own text-to-speech (`speechSynthesis`, `src/app/speech.ts`): no server, but
   every phone has a different set. Spain's voices come first. Within them, while the device is
@@ -1017,8 +1042,8 @@ Phases 1 and 2 are complete and deployed at [vlc-spanish.netlify.app](https://vl
   folded categories, a word's other forms on its card, and a conjugation table for every verb
 - **Practice**: General practice, and Custom practice for any mix of exercise modes and categories
   or the Problem words list;
-  six exercises (Translate a word, Multiple Choice, Match Pairs, Translate a sentence, Fill in the
-  Blank, Find the Mistake), SM-2 scheduling with recognition answers held to a week, and a
+  seven exercises (Translate a word, Multiple Choice, Match Pairs, Translate a sentence, Fill in the
+  Blank, Find the Mistake, and Dictation, in Custom practice only), SM-2 scheduling with recognition answers held to a week, and a
   per-exercise score in the summary
 - **Sentences**: frames built from any dictionary word, including _gustar_, simple negatives and
   direct object pronouns (_lo, la, los, las_),

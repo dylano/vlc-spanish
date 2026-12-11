@@ -13,4 +13,5 @@ export const EXERCISES: { id: Exercise; label: string; group: "Words" | "Sentenc
   { id: "translate", label: "Translate", group: "Sentences" },
   { id: "gap", label: "Fill in the Blank", group: "Sentences" },
   { id: "mistake", label: "Find the Mistake", group: "Sentences" },
+  { id: "dictation", label: "Dictation", group: "Sentences" },
 ];

@@ -13,6 +13,9 @@ export interface VoiceLike {
   default?: boolean;
 }
 
+/** Dictation's Slower: picked by ear on the Voice Test page (2026-12-11). */
+export const SLOWER_RATE = 0.6;
+
 /** Whether this browser can speak at all. */
 export function speechSupported(): boolean {
   return typeof window !== "undefined" && "speechSynthesis" in window;
@@ -118,6 +121,65 @@ export function speak(
     };
   }
   synth.speak(utterance);
+}
+
+/**
+ * The device's Spanish voices, best first, for the connection it has now. Empty
+ * until the browser has listed its voices, which on Chrome takes a moment.
+ */
+export function bestSpanishVoices(): SpeechSynthesisVoice[] {
+  if (!speechSupported()) return [];
+  return spanishVoices(window.speechSynthesis.getVoices(), { online: navigator.onLine });
+}
+
+/**
+ * Whether Dictation can work here: speech, and a Spanish voice to do it.
+ * Undefined while the browser has not yet listed any voices at all, so a
+ * screen does not grey Dictation out in the moment before they arrive.
+ */
+export function canSpeakSpanish(): boolean | undefined {
+  if (!speechSupported()) return false;
+  if (window.speechSynthesis.getVoices().length === 0) return undefined;
+  return bestSpanishVoices().length > 0;
+}
+
+/**
+ * Say a Spanish sentence in the best voice there is. An online voice can fail
+ * mid-sentence on a poor connection; the sentence then starts again in the best
+ * voice on the device, so nothing goes quiet.
+ */
+export function speakSpanish(
+  text: string,
+  {
+    rate = 1,
+    onStart,
+    onEnd,
+  }: { rate?: number; onStart?: () => void; onEnd?: (error?: string) => void } = {},
+): void {
+  const voices = bestSpanishVoices();
+  const [voice] = voices;
+  // A sentence started again in another voice is still one play.
+  let started = false;
+  const once = () => {
+    if (started) return;
+    started = true;
+    onStart?.();
+  };
+  speak(text, {
+    voice,
+    rate,
+    onStart: once,
+    onEnd: (error) => {
+      // Cut off by the next play, or by leaving the screen: nothing failed.
+      const stopped = error === "interrupted" || error === "canceled";
+      const fallback = voices.find((candidate) => candidate.localService);
+      if (error && !stopped && voice && !voice.localService && fallback) {
+        speak(text, { voice: fallback, rate, onStart: once, onEnd });
+        return;
+      }
+      onEnd?.(error);
+    },
+  });
 }
 
 /** Stop speaking. */
