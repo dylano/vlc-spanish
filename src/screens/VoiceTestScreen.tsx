@@ -99,12 +99,17 @@ export default function VoiceTestScreen() {
     if (!supported) return;
     const synth = window.speechSynthesis;
     const read = () => {
-      setVoices(spanishVoices(synth.getVoices()));
+      setVoices(spanishVoices(synth.getVoices(), { online: navigator.onLine }));
     };
     read();
     synth.addEventListener("voiceschanged", read);
+    // Online voices lead or trail with the connection.
+    window.addEventListener("online", read);
+    window.addEventListener("offline", read);
     return () => {
       synth.removeEventListener("voiceschanged", read);
+      window.removeEventListener("online", read);
+      window.removeEventListener("offline", read);
       stopSpeaking();
     };
   }, [supported]);

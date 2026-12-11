@@ -50,16 +50,22 @@ function quality(voice: VoiceLike): number {
 
 /**
  * The Spanish voices among a device's voices, best first: Spain's (the class is in
- * Valencia), then any other Spanish; within each, the better-sounding first,
- * then ones on the device before ones that need the network, which can fail on a
- * train. Apple's character voices go last of all.
+ * Valencia), then any other Spanish. Within each, online voices lead while the
+ * device is online: Chrome's Google español sounds far better than a computer's
+ * own voices (decided 2026-12-11). Offline they cannot speak, so they go last.
+ * Then the better-sounding version of a voice. Apple's character voices go last
+ * of all.
  */
-export function spanishVoices<V extends VoiceLike>(voices: readonly V[]): V[] {
+export function spanishVoices<V extends VoiceLike>(
+  voices: readonly V[],
+  { online = true }: { online?: boolean } = {},
+): V[] {
   const rank = (voice: V) => [
     NOVELTY.test(voice.name) ? 1 : 0,
+    !online && !voice.localService ? 1 : 0,
     languageTag(voice) === "es-es" ? 0 : 1,
+    voice.localService ? 1 : 0,
     quality(voice),
-    voice.localService ? 0 : 1,
   ];
   const compare = (a: number[], b: number[]) =>
     a.reduce((order, value, index) => order || value - b[index]!, 0);

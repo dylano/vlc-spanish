@@ -8,20 +8,30 @@ const voice = (name: string, lang: string, localService = true): VoiceLike => ({
 });
 
 describe("spanishVoices", () => {
-  it("keeps only Spanish, Spain's first, then on-device before online", () => {
-    const voices = [
-      voice("English", "en-US"),
-      voice("Mexico", "es-MX"),
-      voice("Spain online", "es-ES", false),
-      voice("Spain", "es-ES"),
-      voice("US Spanish online", "es-US", false),
-      voice("Catalan", "ca-ES"),
-    ];
-    expect(spanishVoices(voices).map((v) => v.name)).toEqual([
+  const mixed = [
+    voice("English", "en-US"),
+    voice("Mexico", "es-MX"),
+    voice("Spain", "es-ES"),
+    voice("Google español", "es-ES", false),
+    voice("Google español de Estados Unidos", "es-US", false),
+    voice("Catalan", "ca-ES"),
+  ];
+
+  it("keeps only Spanish, Spain's first, online voices leading while online", () => {
+    expect(spanishVoices(mixed).map((v) => v.name)).toEqual([
+      "Google español",
       "Spain",
-      "Spain online",
+      "Google español de Estados Unidos",
       "Mexico",
-      "US Spanish online",
+    ]);
+  });
+
+  it("puts online voices last while offline", () => {
+    expect(spanishVoices(mixed, { online: false }).map((v) => v.name)).toEqual([
+      "Spain",
+      "Mexico",
+      "Google español",
+      "Google español de Estados Unidos",
     ]);
   });
 
