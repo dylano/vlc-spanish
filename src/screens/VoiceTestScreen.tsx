@@ -82,10 +82,13 @@ const RATES = [
   { rate: 0.6, label: "0.6×" },
 ];
 
+/** The voice choice that sets no voice at all, leaving it to the browser. */
+const BROWSER_CHOOSES = "";
+
 export default function VoiceTestScreen() {
   const supported = speechSupported();
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
-  const [voiceName, setVoiceName] = useState<string>();
+  const [voiceId, setVoiceId] = useState<string>();
   const [rate, setRate] = useState(1);
   const [playing, setPlaying] = useState<string>();
   const [own, setOwn] = useState("");
@@ -106,15 +109,34 @@ export default function VoiceTestScreen() {
     };
   }, [supported]);
 
-  const voice = voices.find((candidate) => candidate.name === voiceName) ?? voices[0];
+  const browserChooses = voiceId === BROWSER_CHOOSES;
+  const voice = browserChooses
+    ? undefined
+    : (voices.find((candidate) => candidate.voiceURI === voiceId) ?? voices[0]);
+
+  // What each play asked for and what came of it, newest first, for working out
+  // why a voice sounds wrong.
+  const [log, setLog] = useState<string[]>([]);
+  const note = (line: string) => {
+    const time = new Date().toLocaleTimeString([], { minute: "2-digit", second: "2-digit" });
+    setLog((current) => [`${time}  ${line}`, ...current].slice(0, 8));
+  };
 
   function play(text: string) {
     if (!text.trim()) return;
     setPlaying(text);
+    const asked = voice
+      ? `${voice.name} [${voice.voiceURI}] ${voice.lang}`
+      : "browser’s choice, es-ES";
+    note(`asked: ${asked}, rate ${rate}`);
     speak(text, {
       voice,
       rate,
-      onEnd: () => {
+      onStart: () => {
+        note("started");
+      },
+      onEnd: (error) => {
+        note(error ? `error: ${error}` : "ended");
         setPlaying((current) => (current === text ? undefined : current));
       },
     });
@@ -126,20 +148,21 @@ export default function VoiceTestScreen() {
   const voiceList = (list: SpeechSynthesisVoice[]) => (
     <ul className={styles.voices}>
       {list.map((candidate) => (
-        <li key={candidate.name}>
+        <li key={candidate.voiceURI}>
           <label className={styles.voice}>
             <input
               type="radio"
               name="voice"
               checked={candidate === voice}
               onChange={() => {
-                setVoiceName(candidate.name);
+                setVoiceId(candidate.voiceURI);
               }}
             />
             <span className={styles.voiceText}>
               <span className={styles.voiceName}>{candidate.name}</span>
               <span className={styles.voiceMeta}>
                 {candidate.lang}
+                {qualityLabel(candidate)}
                 {isSpainVoice(candidate) ? " · Spain" : ""}
                 {candidate.localService ? " · on this phone" : " · needs the internet"}
               </span>
@@ -174,6 +197,20 @@ export default function VoiceTestScreen() {
           ) : (
             <>
               {voiceList(voices.filter((candidate) => !isNoveltyVoice(candidate)))}
+              <label className={`${styles.voice} ${styles.browserChoice}`}>
+                <input
+                  type="radio"
+                  name="voice"
+                  checked={browserChooses}
+                  onChange={() => {
+                    setVoiceId(BROWSER_CHOOSES);
+                  }}
+                />
+                <span className={styles.voiceText}>
+                  <span className={styles.voiceName}>Let the browser choose</span>
+                  <span className={styles.voiceMeta}>no voice set, only the language: es-ES</span>
+                </span>
+              </label>
               {characters.length > 0 ? (
                 <details className={styles.characters}>
                   <summary>Apple’s character voices ({characters.length})</summary>
@@ -256,6 +293,16 @@ export default function VoiceTestScreen() {
               Play
             </Button>
           </form>
+
+          <h2 className={styles.heading}>Diagnostics</h2>
+          <pre className={styles.log}>
+            {[
+              navigator.userAgent,
+              `${window.speechSynthesis.getVoices().length} voices, ${voices.length} Spanish`,
+              "",
+              ...(log.length > 0 ? log : ["Play a sentence to see what happens."]),
+            ].join("\n")}
+          </pre>
         </>
       )}
     </section>
@@ -276,4 +323,10 @@ function StopIcon() {
       <rect x="7" y="7" width="10" height="10" rx="1.5" />
     </svg>
   );
+}
+
+/** The quality an Apple voice's id carries, for telling two Mónicas apart. */
+function qualityLabel(voice: SpeechSynthesisVoice): string {
+  const found = /(super-compact|compact|enhanced|premium)/.exec(voice.voiceURI.toLowerCase());
+  return found ? ` · ${found[1]}` : "";
 }

@@ -44,6 +44,27 @@ describe("spanishVoices", () => {
     ]);
   });
 
+  it("prefers a better-sounding version of an Apple voice", () => {
+    const apple = (name: string, quality: string): VoiceLike => ({
+      name,
+      lang: "es-ES",
+      localService: true,
+      voiceURI: `com.apple.voice.${quality}.es-ES.Monica`,
+    });
+    const voices = [
+      apple("Mónica", "super-compact"),
+      apple("Mónica", "compact"),
+      apple("Mónica (Enhanced)", "enhanced"),
+      apple("Mónica (Premium)", "premium"),
+    ];
+    expect(spanishVoices(voices).map((v) => v.voiceURI)).toEqual([
+      "com.apple.voice.premium.es-ES.Monica",
+      "com.apple.voice.enhanced.es-ES.Monica",
+      "com.apple.voice.compact.es-ES.Monica",
+      "com.apple.voice.super-compact.es-ES.Monica",
+    ]);
+  });
+
   it("is empty with no Spanish voice", () => {
     expect(spanishVoices([voice("English", "en-GB")])).toEqual([]);
   });

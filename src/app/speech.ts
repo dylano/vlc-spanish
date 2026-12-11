@@ -9,6 +9,7 @@ export interface VoiceLike {
   name: string;
   lang: string;
   localService: boolean;
+  voiceURI?: string;
   default?: boolean;
 }
 
@@ -34,20 +35,38 @@ export function isNoveltyVoice(voice: VoiceLike): boolean {
 }
 
 /**
+ * How good an Apple voice sounds, best first, from the quality its id or name
+ * carries: Mónica comes as super-compact (tiny and robotic, what a Mac has until
+ * a better one is downloaded), compact, enhanced and premium. Voices that say
+ * nothing (Android's, Google's) count with compact.
+ */
+function quality(voice: VoiceLike): number {
+  const label = `${voice.voiceURI ?? ""} ${voice.name}`.toLowerCase();
+  if (label.includes("premium")) return 0;
+  if (label.includes("enhanced")) return 1;
+  if (label.includes("super-compact")) return 3;
+  return 2;
+}
+
+/**
  * The Spanish voices among a device's voices, best first: Spain's (the class is in
- * Valencia), then any other Spanish; within each, ones on the device before ones
- * that need the network, which can fail on a train. Apple's character voices go
- * last of all.
+ * Valencia), then any other Spanish; within each, the better-sounding first,
+ * then ones on the device before ones that need the network, which can fail on a
+ * train. Apple's character voices go last of all.
  */
 export function spanishVoices<V extends VoiceLike>(voices: readonly V[]): V[] {
-  const rank = (voice: V) =>
-    (NOVELTY.test(voice.name) ? 4 : 0) +
-    (languageTag(voice) === "es-es" ? 0 : 2) +
-    (voice.localService ? 0 : 1);
+  const rank = (voice: V) => [
+    NOVELTY.test(voice.name) ? 1 : 0,
+    languageTag(voice) === "es-es" ? 0 : 1,
+    quality(voice),
+    voice.localService ? 0 : 1,
+  ];
+  const compare = (a: number[], b: number[]) =>
+    a.reduce((order, value, index) => order || value - b[index]!, 0);
   return voices
     .filter((voice) => /^es(-|$)/.test(languageTag(voice)))
     .map((voice, index) => ({ voice, index }))
-    .sort((a, b) => rank(a.voice) - rank(b.voice) || a.index - b.index)
+    .sort((a, b) => compare(rank(a.voice), rank(b.voice)) || a.index - b.index)
     .map(({ voice }) => voice);
 }
 
@@ -57,23 +76,40 @@ export function isSpainVoice(voice: VoiceLike): boolean {
 }
 
 /**
- * Say a Spanish sentence, cutting off anything still being said. `rate` is
- * speechSynthesis's: 1 is the voice's normal pace. `onEnd` runs when it finishes
- * or is cut off.
+ * Say a Spanish sentence, cutting off anything still being said. Without a
+ * voice, the browser picks one for Spain's Spanish. `rate` is speechSynthesis's:
+ * 1 is the voice's normal pace. `onStart` runs when the speech begins; `onEnd`
+ * when it finishes or is cut off, with the browser's error code if it failed.
  */
 export function speak(
   text: string,
-  { voice, rate = 1, onEnd }: { voice?: SpeechSynthesisVoice; rate?: number; onEnd?: () => void },
+  {
+    voice,
+    rate = 1,
+    onStart,
+    onEnd,
+  }: {
+    voice?: SpeechSynthesisVoice;
+    rate?: number;
+    onStart?: () => void;
+    onEnd?: (error?: string) => void;
+  },
 ): void {
   const synth = window.speechSynthesis;
   synth.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = voice?.lang ?? "es-ES";
+  // Android names some languages es_ES; the utterance wants a tag.
+  utterance.lang = voice ? voice.lang.replace("_", "-") : "es-ES";
   if (voice) utterance.voice = voice;
   utterance.rate = rate;
+  if (onStart) utterance.onstart = onStart;
   if (onEnd) {
-    utterance.onend = onEnd;
-    utterance.onerror = onEnd;
+    utterance.onend = () => {
+      onEnd();
+    };
+    utterance.onerror = (event) => {
+      onEnd(event.error);
+    };
   }
   synth.speak(utterance);
 }

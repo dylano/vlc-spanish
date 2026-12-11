@@ -437,9 +437,13 @@ rev-parse` locally, marked "+ local changes" when the tree is dirty), injected a
   voices. It lists the device's Spanish voices, best first, and plays sentences from the patterns,
   each picked for something hard to hear, at three speeds, plus any sentence typed in. The voices
   are the device's own text-to-speech (`speechSynthesis`, `src/app/speech.ts`): no server, but
-  every phone has a different set. Spain's voices come first, then ones on the phone before ones
-  that need the internet. Apple's character voices (Eddy, Grandma, Rocko), which Macs and iPhones
-  list before the real ones, go last and are folded away.
+  every phone has a different set. Spain's voices come first. Then the better-sounding version of a
+  voice: Apple ships each one as super-compact (tiny and robotic, what a Mac has until a better one
+  is downloaded), compact, enhanced and premium, and says which in the voice's id. Then ones on the
+  phone before ones that need the internet. Apple's character voices (Eddy, Grandma, Rocko), which
+  Macs and iPhones list before the real ones, go last and are folded away. A "Let the browser
+  choose" option sets only the language, and a Diagnostics log at the foot shows the browser, the
+  voice each play asked for, and whether it started, ended or failed.
 
 ## Data
 
