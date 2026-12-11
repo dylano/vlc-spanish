@@ -89,7 +89,7 @@ src/lib/          pure logic, no React, thoroughly tested
   slug.ts           stable entry ids
 src/
   app/            store (context), local storage (local.ts), theme (theme.ts), the update check
-                  (update.ts), the bundled
+                  (update.ts), Spanish read aloud (speech.ts), the bundled
                   dictionary, sentence data and release note, the shells, and Button (below)
   screens/        one file per screen, each with a CSS module beside it
                   (ConjugationDialog is the Dictionary's verb table, a dialog rather than a screen)
@@ -432,6 +432,14 @@ rev-parse` locally, marked "+ local changes" when the tree is dirty), injected a
   page; the other options put the notes inside the Version screen, beside or among the commits
   (board D threaded each note above the change that shipped it). The notes are written for
   learners and the commits for the developer, so they get separate screens, one tap apart.
+- **Voice Test** (`/voice-test`) is linked from nowhere. It is for hearing how a phone reads Spanish
+  before Dictation (a planned sentence exercise: hear a sentence, type it) is built on the same
+  voices. It lists the device's Spanish voices, best first, and plays sentences from the patterns,
+  each picked for something hard to hear, at three speeds, plus any sentence typed in. The voices
+  are the device's own text-to-speech (`speechSynthesis`, `src/app/speech.ts`): no server, but
+  every phone has a different set. Spain's voices come first, then ones on the phone before ones
+  that need the internet. Apple's character voices (Eddy, Grandma, Rocko), which Macs and iPhones
+  list before the real ones, go last and are folded away.
 
 ## Data
 

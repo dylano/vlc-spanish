@@ -10,6 +10,7 @@ import ProblemWordsScreen from "./screens/ProblemWordsScreen.tsx";
 import QuizScreen from "./screens/QuizScreen.tsx";
 import SettingsScreen from "./screens/SettingsScreen.tsx";
 import VersionScreen from "./screens/VersionScreen.tsx";
+import VoiceTestScreen from "./screens/VoiceTestScreen.tsx";
 import WelcomeScreen from "./screens/WelcomeScreen.tsx";
 import WhatsNewScreen from "./screens/WhatsNewScreen.tsx";
 
@@ -34,6 +35,8 @@ function Gate() {
         <Route path="problems" element={<ProblemWordsScreen />} />
         <Route path="version" element={<VersionScreen />} />
         <Route path="whats-new" element={<WhatsNewScreen />} />
+        {/* Linked from nowhere: for hearing a phone's Spanish voices. */}
+        <Route path="voice-test" element={<VoiceTestScreen />} />
         <Route path="*" element={<HomeScreen />} />
       </Route>
     </Routes>
