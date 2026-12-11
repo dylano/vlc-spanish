@@ -120,6 +120,8 @@ describe("dictation sessions", () => {
     for (const card of cards) {
       expect(card.exercise).toBe("dictation");
       expect(card.translation!.sentence.es.length).toBeGreaterThan(0);
+      // One speaker: never a two-line exchange.
+      expect(card.translation!.sentence.es).not.toContain("\n");
     }
   });
 
@@ -127,6 +129,18 @@ describe("dictation sessions", () => {
     for (let seed = 1; seed <= 6; seed++) {
       expect(exercisesIn(seed, {})).not.toContain("dictation");
       expect(exercisesIn(seed, { exercises: [] })).not.toContain("dictation");
+    }
+  });
+
+  it("never has a two-line exchange, which would need two speakers", () => {
+    for (let seed = 1; seed <= 4; seed++) {
+      for (const item of buildMixedSession(
+        options(seed, { format: "mixed", exercises: ["dictation", "translate"] }),
+      )) {
+        if (!isMatchRound(item) && item.exercise === "dictation") {
+          expect(item.translation!.sentence.es).not.toContain("\n");
+        }
+      }
     }
   });
 

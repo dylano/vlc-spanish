@@ -184,6 +184,24 @@ export interface BuildSessionOptions {
   usedFrames?: Set<string>;
 }
 
+/**
+ * The options with only the frames Dictation can use: not the two-line
+ * exchanges (¿Comprarás el helado? / Sí, lo compraré…), which need two
+ * speakers, and one voice reading both sounds like talking to oneself
+ * (decided 2026-12-11).
+ */
+function spokenOnly(options: BuildSessionOptions): BuildSessionOptions {
+  const { sentences } = options;
+  if (!sentences) return options;
+  return {
+    ...options,
+    sentences: {
+      ...sentences,
+      frames: sentences.frames.filter((frame) => !frame.es.includes("\n")),
+    },
+  };
+}
+
 /** The options with a fresh record of frames used, for one session. */
 function withUsedFrames(options: BuildSessionOptions): BuildSessionOptions {
   return { ...options, usedFrames: new Set() };
@@ -495,7 +513,7 @@ function buildSentenceSession<K extends "mistake" | "translate" | "dictation">(
   const make =
     exercise === "mistake"
       ? sentenceMaker(options, renderMistake, (mistake) => mistake.entryId)
-      : sentenceMaker(options, renderTranslation);
+      : sentenceMaker(exercise === "dictation" ? spokenOnly(options) : options, renderTranslation);
   if (!make) return [];
   const remaining = rankedCards(options);
   const plan: Planned[] = [];
@@ -740,11 +758,15 @@ export function buildMixedSession(sessionOptions: BuildSessionOptions): SessionI
   const makeGap = gapMaker(options);
   const makeMistake = sentenceMaker(options, renderMistake, (mistake) => mistake.entryId);
   const makeTranslation = sentenceMaker(options, renderTranslation);
+  const makeDictation = allowed("dictation")
+    ? sentenceMaker(spokenOnly(options), renderTranslation)
+    : undefined;
   let budget = Math.min(options.config.size, remaining.length);
   let roundsPossible = true;
   let gapsPossible = makeGap !== undefined;
   let mistakesPossible = makeMistake !== undefined;
   let translationsPossible = makeTranslation !== undefined;
+  let dictationsPossible = makeDictation !== undefined;
   const plan: Planned[] = [];
   let early = 0;
   // Words the app has not asked yet, and how many of them this session owes.
@@ -791,8 +813,8 @@ export function buildMixedSession(sessionOptions: BuildSessionOptions): SessionI
       gap: allowed("gap") && gapsPossible,
       mistake: allowed("mistake") && mistakesPossible,
       translate: allowed("translate") && translationsPossible,
-      // The same sentences as a translation, heard instead of read.
-      dictation: allowed("dictation") && translationsPossible,
+      // A translation's sentences, heard instead of read; one speaker's only.
+      dictation: allowed("dictation") && dictationsPossible,
     };
     const weights = { ...MIX_WEIGHTS };
     for (const exercise of Object.keys(weights) as Exercise[]) {
@@ -846,13 +868,16 @@ export function buildMixedSession(sessionOptions: BuildSessionOptions): SessionI
       continue;
     }
     if (exercise === "translate" || exercise === "dictation") {
-      const next = makeTranslation?.(remaining, taken, dueOnly);
+      const make = exercise === "translate" ? makeTranslation : makeDictation;
+      const next = make?.(remaining, taken, dueOnly);
       if (next) {
         if (next.early) early++;
         plan.push({ exercise, card: next.card, translation: next.made });
         budget -= 1;
-      } else {
+      } else if (exercise === "translate") {
         translationsPossible = false;
+      } else {
+        dictationsPossible = false;
       }
       continue;
     }

@@ -332,7 +332,10 @@ into components.
   **Dictation**: the phone says a Spanish sentence and the learner writes it down
   (`DictationExercise`; boards L1 and R2 on the Dictation mockups,
   <https://claude.ai/code/artifact/fbfc1e28-1ab9-4f46-baef-63aefc6b008e>). The sentences are the
-  ones Translate a sentence makes, heard instead of read. A large Play stands where the prompt would
+  ones Translate a sentence makes, heard instead of read, except the two-line exchanges
+  (_¿Comprarás el helado? / Sí, lo compraré…_): they need two speakers, and one voice reading both
+  sounds like talking to oneself (decided 2026-12-11). Two voices were considered, but browsers
+  don't say which voice is male or female, and the voices differ on every phone. A large Play stands where the prompt would
   be, since the sound is the question; beside it, how often it has played and **Slower** (0.6×,
   picked by ear on the Voice Test page). It plays once on arrival (Safari waits for a first tap) and
   again as often as asked, which costs nothing. Tapping Play keeps the keyboard up. After Submit, as
