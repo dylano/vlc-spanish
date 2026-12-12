@@ -4,13 +4,13 @@ import { useShortcuts } from "./app/shortcuts.ts";
 import { StoreProvider } from "./app/store.tsx";
 import { useStore } from "./app/store-context.ts";
 import CustomPracticeScreen from "./screens/CustomPracticeScreen.tsx";
+import DictationVoiceScreen from "./screens/DictationVoiceScreen.tsx";
 import DictionaryScreen from "./screens/DictionaryScreen.tsx";
 import HomeScreen from "./screens/HomeScreen.tsx";
 import ProblemWordsScreen from "./screens/ProblemWordsScreen.tsx";
 import QuizScreen from "./screens/QuizScreen.tsx";
 import SettingsScreen from "./screens/SettingsScreen.tsx";
 import VersionScreen from "./screens/VersionScreen.tsx";
-import VoiceTestScreen from "./screens/VoiceTestScreen.tsx";
 import WelcomeScreen from "./screens/WelcomeScreen.tsx";
 import WhatsNewScreen from "./screens/WhatsNewScreen.tsx";
 
@@ -35,8 +35,7 @@ function Gate() {
         <Route path="problems" element={<ProblemWordsScreen />} />
         <Route path="version" element={<VersionScreen />} />
         <Route path="whats-new" element={<WhatsNewScreen />} />
-        {/* Linked from nowhere: for hearing a phone's Spanish voices. */}
-        <Route path="voice-test" element={<VoiceTestScreen />} />
+        <Route path="dictation-voice" element={<DictationVoiceScreen />} />
         <Route path="*" element={<HomeScreen />} />
       </Route>
     </Routes>

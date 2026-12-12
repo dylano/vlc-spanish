@@ -337,7 +337,7 @@ into components.
   sounds like talking to oneself (decided 2026-12-11). Two voices were considered, but browsers
   don't say which voice is male or female, and the voices differ on every phone. A large Play stands where the prompt would
   be, since the sound is the question; beside it, how often it has played and **Slower** (0.6×,
-  picked by ear on the Voice Test page). It plays once on arrival (Safari waits for a first tap) and
+  picked by ear on a voice test page while it was built). It plays once on arrival (Safari waits for a first tap) and
   again as often as asked, which costs nothing. Tapping Play keeps the keyboard up. After Submit, as
   in Translate, **You wrote** sits above **What was said**, each difference picked out
   (`checkDictation` in `src/lib/sentences/dictation.ts`): in what was said, a word left out or
@@ -351,9 +351,9 @@ into components.
   sentences!"). It is the one exercise a session has only when chosen by name (`CHOSEN_ONLY`): never
   in General practice, nor in Custom practice's All types, since a session that suddenly talks would
   be unwelcome on a bus. No key replays it on a computer: letters type, and Play is a tap away.
-  The voice is the device's own (see Voice Test, below): `speakSpanish` in `src/app/speech.ts`
-  takes the best Spanish voice there is when it speaks, and when an online one fails mid-sentence,
-  starts again in the best voice on the device.
+  The voice is the one chosen in Settings, or the best there is (see Dictation voice, below):
+  `speakSpanish` in `src/app/speech.ts`, which, when an online voice fails mid-sentence, starts
+  again in the best voice on the device.
 - **Problem words** (`/problems`) — every word missed at least once, most missed first, with the
   count and, when the last answer was wrong, "recent miss" (`src/lib/problems.ts`: `lapses` summed over both
   directions; ties put a word still wrong first, then the lower ease). Only a **wrong** answer counts:
@@ -429,7 +429,8 @@ into components.
   tells the whole tense, since every person adds its ending to the same stem. _Gustar_ shows
   _gustará_, the form it is said in.
 - **Settings** — in the order of board S3 (2026-11-20): your name (editable), the **What's new** row,
-  **appearance**, **session length**, **Verb Tenses**, then the version line, with the note that
+  **appearance**, **session length**, **Verb Tenses**, a **Dictation voice** row naming the voice in
+  use (only on a device with a Spanish voice; it opens Dictation voice, below), then the version line, with the note that
   progress is kept on this device at the very bottom. The "Your practice" counts were removed. No
   other users, no switching. **Verb Tenses** lists _Presente_ ("como · ves · lo hacemos"), ticked for
   good with its box dimmed, then _Pretérito perfecto_ ("he comido · has visto · lo hemos hecho")
@@ -461,30 +462,40 @@ rev-parse` locally, marked "+ local changes" when the tree is dirty), injected a
   page; the other options put the notes inside the Version screen, beside or among the commits
   (board D threaded each note above the change that shipped it). The notes are written for
   learners and the commits for the developer, so they get separate screens, one tap apart.
-- **Voice Test** (`/voice-test`) is linked from nowhere. It is for hearing how a device reads
-  Spanish, with the voices Dictation uses. It lists the device's Spanish voices, best first, and plays sentences from the patterns,
-  each picked for something hard to hear, at three speeds, plus any sentence typed in. The voices
-  are the device's own text-to-speech (`speechSynthesis`, `src/app/speech.ts`): no server, but
-  every phone has a different set. Spain's voices come first. Within them, while the device is
+- **Dictation voice** (`/dictation-voice`) — which voice Dictation speaks in, opened from its row in
+  Settings (boards V2 and V2b on the Dictation mockups: one row, so Settings itself stays short).
+  **Automatic** is the default and says which voice it is using now; then the device's Spain
+  voices, and the rest folded under "Other Spanish voices". A row chooses; its ▶ only plays a
+  sample (_Hacéis la compra a las cinco y media_), so every voice can be heard before choosing. The
+  choice is kept on this device (`vlc-spanish:dictation-voice`, by `voiceURI`). If that voice goes
+  away (another browser, an OS update), Automatic takes over without a word, and the choice comes
+  back if the voice does (`dictationVoice` in `src/app/speech.ts`). The voices are the device's own
+  text-to-speech (`speechSynthesis`): no server, but every phone has a different set, so the
+  choice is by ear rather than by name (Android lists codes like _es-es-x-eed-local_).
+  **Automatic's ranking** (`spanishVoices`): Spain's voices first. Within them, while the device is
   online, voices that need the internet lead: Chrome's Google español sounds far better than a
   computer's own voices. Offline they can't speak, so they go to the bottom. Then the better-sounding
   version of a voice: Apple ships each one as super-compact (tiny and robotic, what a Mac has until
   a better one is downloaded), compact, enhanced and premium, and says which in the voice's id
-  (Firefox does; Chrome doesn't). Apple's character voices (Eddy, Grandma, Rocko), which
-  Macs and iPhones list before the real ones, go last and are folded away. A "Let the browser
-  choose" option sets only the language, and a Diagnostics log at the foot shows the browser, the
-  voice each play asked for, and whether it started, ended or failed.
+  (Firefox does; Chrome doesn't). Apple's character voices (Eddy, Grandma, Rocko), which Macs and
+  iPhones list before the real ones, go last. The browser may list its voices a moment after a
+  screen opens, so the screens that show them check right away and again on `voiceschanged`
+  (`watchVoices`). A hidden Voice Test page did this job while Dictation was being built, with
+  three speeds to pick Slower by ear and a log of each play; it was removed once this screen
+  existed.
 
 ## Data
 
 The dictionary ships with the app (see [Working on the dictionary](#working-on-the-dictionary)).
-Everything else lives in the browser's **local storage** (`src/app/local.ts`), under eight keys:
+Everything else lives in the browser's **local storage** (`src/app/local.ts`), under nine keys:
 
 - `vlc-spanish:name` — the name given on first start.
 - `vlc-spanish:theme` — `light` or `dark` once chosen in Settings; absent means follow the device.
 - `vlc-spanish:session-size` — words per session from Settings; absent means 15.
 - `vlc-spanish:tenses` — the later tenses ticked in Settings, `"perfecto"` and `"futuro"`, read
   back in that order whatever order they were ticked in; absent or empty means the present only.
+- `vlc-spanish:dictation-voice` — the voice chosen for Dictation, by its `voiceURI`; absent or
+  empty means Automatic.
 - `vlc-spanish:custom` — the last Custom practice choice: which words, and the chosen modes,
   categories and verb tenses (empty lists mean All).
 - `vlc-spanish:note-dismissed` — the date of the last release note dismissed with ×; a note dated
@@ -1055,8 +1066,8 @@ Phases 1 and 2 are complete and deployed at [vlc-spanish.netlify.app](https://vl
 - **Problem words**: a list of every word missed, most first, with Practice these
 - **What's new**: a release note on Home, written by hand in `data/release-note.json`
 - **Settings**: name, every release note (What's new), light or dark, session length (10–30
-  words), verb tenses (the pretérito perfecto and the futuro simple as opt-ins), and the recent
-  commits
+  words), verb tenses (the pretérito perfecto and the futuro simple as opt-ins), Dictation's voice,
+  and the recent commits
 - **Pretérito perfecto** and **futuro simple**: each opted into in Settings; a third of the
   sentences each once on, or chosen from Custom practice; every verb's participle and futuro in the
   Dictionary

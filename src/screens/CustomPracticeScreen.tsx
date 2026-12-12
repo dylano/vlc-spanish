@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import Button from "../app/Button.tsx";
 import { readCustom, writeCustom, type CustomChoice } from "../app/local.ts";
-import { canSpeakSpanish, speechSupported } from "../app/speech.ts";
+import { canSpeakSpanish, watchVoices } from "../app/speech.ts";
 import type { Tense } from "../lib/sentences/frames.ts";
 import { useStore } from "../app/store-context.ts";
 import { problemWords } from "../lib/problems.ts";
@@ -152,17 +152,13 @@ export default function CustomPracticeScreen() {
   // Dictation needs a Spanish voice. The browser may list its voices a moment
   // after the screen opens, so until it has listed any, Dictation stays offered.
   const [speaks, setSpeaks] = useState(canSpeakSpanish);
-  useEffect(() => {
-    if (!speechSupported()) return;
-    const synth = window.speechSynthesis;
-    const read = () => {
-      setSpeaks(canSpeakSpanish());
-    };
-    synth.addEventListener("voiceschanged", read);
-    return () => {
-      synth.removeEventListener("voiceschanged", read);
-    };
-  }, []);
+  useEffect(
+    () =>
+      watchVoices(() => {
+        setSpeaks(canSpeakSpanish());
+      }),
+    [],
+  );
   const silent = speaks === false;
   const isSentence = (id: string) =>
     EXERCISES.find((exercise) => exercise.id === id)?.group === "Sentences";

@@ -1,3 +1,5 @@
+import { readDictationVoice } from "./local.ts";
+
 /**
  * Spanish read aloud by the device's own text-to-speech (the Web Speech API's
  * speechSynthesis). No server and no cost: each phone has its own voices, so
@@ -133,6 +135,48 @@ export function bestSpanishVoices(): SpeechSynthesisVoice[] {
 }
 
 /**
+ * The voice Dictation speaks in: the one chosen in Settings while this device
+ * still has it, and otherwise the best there is (Automatic). A chosen voice can
+ * go away with another browser or an OS update; Automatic then takes over
+ * without a word, and the choice comes back if the voice does.
+ */
+export function dictationVoice(): { voice?: SpeechSynthesisVoice; automatic: boolean } {
+  const voices = bestSpanishVoices();
+  const chosen = readDictationVoice();
+  const found = chosen ? voices.find((voice) => voice.voiceURI === chosen) : undefined;
+  return found ? { voice: found, automatic: false } : { voice: voices[0], automatic: true };
+}
+
+/** The voice Dictation uses now, for its row in Settings: "Automatic · Google español". */
+export function dictationVoiceLabel(): string {
+  const { voice, automatic } = dictationVoice();
+  if (!voice) return "No Spanish voice";
+  return automatic ? `Automatic · ${voice.name}` : voice.name;
+}
+
+/**
+ * Run `onChange` now, and again whenever the voices on offer may have changed:
+ * the browser listing them (late on Chrome and Android), or the connection
+ * coming or going, which moves online voices up or down. Now, because the
+ * voices can arrive between a screen's first render and its effect, and that
+ * voiceschanged is gone by the time anything listens. Returns the unsubscribe,
+ * for an effect's cleanup.
+ */
+export function watchVoices(onChange: () => void): () => void {
+  if (!speechSupported()) return () => undefined;
+  const synth = window.speechSynthesis;
+  synth.addEventListener("voiceschanged", onChange);
+  window.addEventListener("online", onChange);
+  window.addEventListener("offline", onChange);
+  onChange();
+  return () => {
+    synth.removeEventListener("voiceschanged", onChange);
+    window.removeEventListener("online", onChange);
+    window.removeEventListener("offline", onChange);
+  };
+}
+
+/**
  * Whether Dictation can work here: speech, and a Spanish voice to do it.
  * Undefined while the browser has not yet listed any voices at all, so a
  * screen does not grey Dictation out in the moment before they arrive.
@@ -144,9 +188,9 @@ export function canSpeakSpanish(): boolean | undefined {
 }
 
 /**
- * Say a Spanish sentence in the best voice there is. An online voice can fail
- * mid-sentence on a poor connection; the sentence then starts again in the best
- * voice on the device, so nothing goes quiet.
+ * Say a Spanish sentence in Dictation's voice (see `dictationVoice`). An online
+ * voice can fail mid-sentence on a poor connection; the sentence then starts
+ * again in the best voice on the device, so nothing goes quiet.
  */
 export function speakSpanish(
   text: string,
@@ -157,7 +201,7 @@ export function speakSpanish(
   }: { rate?: number; onStart?: () => void; onEnd?: (error?: string) => void } = {},
 ): void {
   const voices = bestSpanishVoices();
-  const [voice] = voices;
+  const { voice } = dictationVoice();
   // A sentence started again in another voice is still one play.
   let started = false;
   const once = () => {
