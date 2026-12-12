@@ -163,3 +163,11 @@
 .pillOff {
   opacity: 0.35;
 }
+
+/* Why a pill is greyed out, when it is not obvious: Dictation without a voice. */
+.pillNote {
+  margin: 8px 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--muted);
+}

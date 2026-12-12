@@ -2,9 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import Button from "../app/Button.tsx";
 import { readCustom, writeCustom, type CustomChoice } from "../app/local.ts";
+import { canSpeakSpanish, watchVoices } from "../app/speech.ts";
 import type { Tense } from "../lib/sentences/frames.ts";
 import { useStore } from "../app/store-context.ts";
 import { problemWords } from "../lib/problems.ts";
+import { CHOSEN_ONLY } from "../lib/session.ts";
 import { EXERCISES } from "./quiz/exercises.ts";
 import styles from "./CustomPracticeScreen.module.css";
 
@@ -146,6 +148,18 @@ export default function CustomPracticeScreen() {
     ? choice.tenses.filter((id) => tensePills.some((pill) => pill.id === id))
     : [];
   const sentencesOnly = chosenTenses.length > 0 && !chosenTenses.includes("presente");
+
+  // Dictation needs a Spanish voice. The browser may list its voices a moment
+  // after the screen opens, so until it has listed any, Dictation stays offered.
+  const [speaks, setSpeaks] = useState(canSpeakSpanish);
+  useEffect(
+    () =>
+      watchVoices(() => {
+        setSpeaks(canSpeakSpanish());
+      }),
+    [],
+  );
+  const silent = speaks === false;
   const isSentence = (id: string) =>
     EXERCISES.find((exercise) => exercise.id === id)?.group === "Sentences";
 
@@ -153,11 +167,16 @@ export default function CustomPracticeScreen() {
     const params = new URLSearchParams({ scope: problems ? "problems" : "all" });
     // The later tenses have only sentences: drop word exercises, and with none
     // left (only word types were chosen) take every sentence one.
+    // Dictation is only ever chosen by name, so never part of "every sentence one",
+    // and dropped where the device cannot speak.
+    const chosen = choice.exercises.filter((id) => !(silent && id === "dictation"));
     const exercises = sentencesOnly
-      ? choice.exercises.filter(isSentence).length > 0
-        ? choice.exercises.filter(isSentence)
-        : EXERCISES.filter((exercise) => exercise.group === "Sentences").map(({ id }) => id)
-      : choice.exercises;
+      ? chosen.filter(isSentence).length > 0
+        ? chosen.filter(isSentence)
+        : EXERCISES.filter(
+            (exercise) => exercise.group === "Sentences" && !CHOSEN_ONLY.has(exercise.id),
+          ).map(({ id }) => id)
+      : chosen;
     if (exercises.length > 0) params.set("exercise", exercises.join(","));
     if (chosenTenses.length > 0) params.set("tense", chosenTenses.join(","));
     if (!problems && choice.tags.length > 0) params.set("tags", choice.tags.join(","));
@@ -202,12 +221,21 @@ export default function CustomPracticeScreen() {
       <h2 className={styles.heading}>Exercise Types</h2>
       <AllPills
         allLabel="All types"
-        items={modes.map((mode) => ({ ...mode, disabled: sentencesOnly && !isSentence(mode.id) }))}
+        items={modes.map((mode) => ({
+          ...mode,
+          disabled: (sentencesOnly && !isSentence(mode.id)) || (silent && mode.id === "dictation"),
+        }))}
         chosen={choice.exercises}
         onChange={(exercises) => {
           setChoice((current) => ({ ...current, exercises }));
         }}
       />
+      {silent ? (
+        <p className={styles.pillNote}>
+          Dictation needs a Spanish voice, and this device has none. Phones and computers can add
+          one in their text-to-speech settings.
+        </p>
+      ) : null}
 
       {tensesShown ? (
         <>

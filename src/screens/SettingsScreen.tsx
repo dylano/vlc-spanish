@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Button from "../app/Button.tsx";
 import { leaveOnEscape } from "../app/shortcuts.ts";
 import { OPTIONAL_TENSES, SESSION_SIZES, type Theme } from "../app/local.ts";
 import { releaseNotes } from "../app/releaseNote.ts";
+import { canSpeakSpanish, dictationVoiceLabel, watchVoices } from "../app/speech.ts";
 import { useStore } from "../app/store-context.ts";
 import { REPO } from "../lib/commits.ts";
 import { today } from "../lib/dates.ts";
@@ -21,12 +22,24 @@ const OPTIONAL_TENSE_ROWS: {
 
 /**
  * Settings, in the order of board S3: name, What's new, Appearance, Session
- * length, Verb Tenses, then which build this is and where progress lives.
+ * length, Verb Tenses, Dictation voice (board V2 on the Dictation mockups),
+ * then which build this is and where progress lives.
  */
 export default function SettingsScreen() {
   const { name, setName, theme, setTheme, sessionSize, setSessionSize, tenses, setTenses } =
     useStore();
   const [draft, setDraft] = useState(name ?? "");
+
+  // Dictation's voice: a row only where the device has a Spanish voice, naming
+  // the one in use. The browser may list its voices after the screen opens.
+  const [voice, setVoice] = useState(() => (canSpeakSpanish() ? dictationVoiceLabel() : undefined));
+  useEffect(
+    () =>
+      watchVoices(() => {
+        setVoice(canSpeakSpanish() ? dictationVoiceLabel() : undefined);
+      }),
+    [],
+  );
 
   const changed = draft.trim() !== "" && draft.trim() !== name;
   const latest = noteHistory(releaseNotes, today())[0];
@@ -175,6 +188,19 @@ export default function SettingsScreen() {
           })}
         </div>
       </div>
+
+      {/* One row, opening its own screen, to keep Settings itself short (board V2). */}
+      {voice ? (
+        <Button to="/dictation-voice" className={`${styles.whatsNew} ${styles.voiceRow}`}>
+          <span>
+            Dictation voice
+            <span className={styles.whatsNewLatest}>{voice}</span>
+          </span>
+          <svg className={styles.chevron} viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M7 4l6 6-6 6" />
+          </svg>
+        </Button>
+      ) : null}
 
       <div className={styles.spacer} />
       {/* Which deployment this is, for telling builds apart; the screen behind it
