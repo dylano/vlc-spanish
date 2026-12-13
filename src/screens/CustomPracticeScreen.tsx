@@ -6,7 +6,7 @@ import { canSpeakSpanish, watchVoices } from "../app/speech.ts";
 import type { Tense } from "../lib/sentences/frames.ts";
 import { useStore } from "../app/store-context.ts";
 import { problemWords } from "../lib/problems.ts";
-import { CHOSEN_ONLY } from "../lib/session.ts";
+import { CHOSEN_ONLY, type Exercise } from "../lib/session.ts";
 import { EXERCISES } from "./quiz/exercises.ts";
 import styles from "./CustomPracticeScreen.module.css";
 
@@ -53,8 +53,10 @@ function AllPills({
           className={styles.allBox}
           checked={chosen.length === 0}
           disabled={disabled}
+          // Reported even when already ticked: under a set-aside Reading, ticking
+          // it chooses Reading again.
           onChange={() => {
-            if (chosen.length > 0) onChange([]);
+            onChange([]);
           }}
         />
         {allLabel}
@@ -81,6 +83,11 @@ function AllPills({
       </div>
     </>
   );
+}
+
+/** Whether an exercise is a session of its own (Dictation). */
+function solo(id: string): boolean {
+  return CHOSEN_ONLY.has(id as Exercise);
 }
 
 /** The tenses a learner who has opted in can narrow to (board C2), in Spanish as in Settings. */
@@ -119,11 +126,16 @@ export default function CustomPracticeScreen() {
   const [choice, setChoice] = useState<CustomChoice>(() => {
     const saved = readCustom();
     // Drop anything saved that no longer exists, so a stale id cannot narrow a
-    // session to nothing.
+    // session to nothing. Dictation saved among the exercises (before Listening
+    // was its own choice) becomes Listening only when it was the whole choice.
+    const known = saved.exercises.filter((id) => EXERCISES.some((exercise) => exercise.id === id));
+    const reading = known.filter((id) => !solo(id));
     return {
       // A category handed over means all its words: problem words would grey it out.
       words: opened?.tags ? "all" : (opened?.words ?? saved.words),
-      exercises: saved.exercises.filter((id) => EXERCISES.some((exercise) => exercise.id === id)),
+      exercises: reading,
+      // Opened from another screen to practice some words: reading, never a surprise voice.
+      listening: !opened && (saved.listening || (known.length > 0 && reading.length === 0)),
       tags: (opened?.tags ?? saved.tags).filter((tag) =>
         entries.some((entry) => entry.tags.includes(tag)),
       ),
@@ -160,23 +172,25 @@ export default function CustomPracticeScreen() {
     [],
   );
   const silent = speaks === false;
+  const listening = choice.listening && !silent;
   const isSentence = (id: string) =>
     EXERCISES.find((exercise) => exercise.id === id)?.group === "Sentences";
 
   function start() {
     const params = new URLSearchParams({ scope: problems ? "problems" : "all" });
-    // The later tenses have only sentences: drop word exercises, and with none
-    // left (only word types were chosen) take every sentence one.
-    // Dictation is only ever chosen by name, so never part of "every sentence one",
-    // and dropped where the device cannot speak.
-    const chosen = choice.exercises.filter((id) => !(silent && id === "dictation"));
-    const exercises = sentencesOnly
-      ? chosen.filter(isSentence).length > 0
-        ? chosen.filter(isSentence)
-        : EXERCISES.filter(
-            (exercise) => exercise.group === "Sentences" && !CHOSEN_ONLY.has(exercise.id),
-          ).map(({ id }) => id)
-      : chosen;
+    // Listening is Dictation alone. Reading: the later tenses have only sentences,
+    // so drop word exercises, and with none left (only word types were chosen)
+    // take every reading sentence one.
+    const chosen = choice.exercises.filter((id) => !solo(id));
+    const exercises = listening
+      ? ["dictation"]
+      : sentencesOnly
+        ? chosen.filter(isSentence).length > 0
+          ? chosen.filter(isSentence)
+          : EXERCISES.filter(
+              (exercise) => exercise.group === "Sentences" && !CHOSEN_ONLY.has(exercise.id),
+            ).map(({ id }) => id)
+        : chosen;
     if (exercises.length > 0) params.set("exercise", exercises.join(","));
     if (chosenTenses.length > 0) params.set("tense", chosenTenses.join(","));
     if (!problems && choice.tags.length > 0) params.set("tags", choice.tags.join(","));
@@ -218,24 +232,63 @@ export default function CustomPracticeScreen() {
         </button>
       </div>
 
+      {/* Reading or Listening, each with its options nested under it (board E2
+          on the Dictation mockups). Dictation speaks, so it is a session of its
+          own, never mixed with reading (decided 2026-12-13). While Listening,
+          Reading's options stay in place, dimmed but live: ticking All or a
+          pill chooses Reading again, as it was left. */}
       <h2 className={styles.heading}>Exercise Types</h2>
-      <AllPills
-        allLabel="All types"
-        items={modes.map((mode) => ({
-          ...mode,
-          disabled: (sentencesOnly && !isSentence(mode.id)) || (silent && mode.id === "dictation"),
-        }))}
-        chosen={choice.exercises}
-        onChange={(exercises) => {
-          setChoice((current) => ({ ...current, exercises }));
-        }}
-      />
-      {silent ? (
-        <p className={styles.pillNote}>
-          Dictation needs a Spanish voice, and this device has none. Phones and computers can add
-          one in their text-to-speech settings.
-        </p>
-      ) : null}
+      <div role="radiogroup" aria-label="Exercise kind">
+        <label className={styles.kind}>
+          <input
+            type="radio"
+            name="exercise-kind"
+            className={styles.radio}
+            checked={!listening}
+            onChange={() => {
+              setChoice((current) => ({ ...current, listening: false }));
+            }}
+          />
+          Reading
+        </label>
+        <div className={`${styles.nest} ${listening ? styles.setAside : ""}`}>
+          <AllPills
+            allLabel="All of these"
+            items={modes
+              .filter((mode) => !solo(mode.id))
+              .map((mode) => ({ ...mode, disabled: sentencesOnly && !isSentence(mode.id) }))}
+            chosen={choice.exercises}
+            onChange={(exercises) => {
+              setChoice((current) => ({ ...current, exercises, listening: false }));
+            }}
+          />
+        </div>
+        <label className={styles.kind}>
+          <input
+            type="radio"
+            name="exercise-kind"
+            className={styles.radio}
+            checked={listening}
+            disabled={silent}
+            onChange={() => {
+              setChoice((current) => ({ ...current, listening: true }));
+            }}
+          />
+          Listening
+        </label>
+        <div className={styles.nest}>
+          <p className={styles.nestNote}>
+            {silent ? (
+              "Dictation needs a Spanish voice, and this device has none. Phones and computers can add one in their text-to-speech settings."
+            ) : (
+              <>
+                <strong>Dictation.</strong> Reads sentences aloud for you to transcribe.
+                {listening ? " Turn your sound on." : ""}
+              </>
+            )}
+          </p>
+        </div>
+      </div>
 
       {tensesShown ? (
         <>
@@ -254,7 +307,7 @@ export default function CustomPracticeScreen() {
       {/* Kept in view but greyed with Problem words: the list ignores categories,
           and the choice comes back as it was on All words. */}
       <div className={problems ? styles.inactive : undefined} aria-disabled={problems}>
-        <h2 className={styles.heading}>Categories</h2>
+        <h2 className={styles.heading}>Vocabulary categories</h2>
         <AllPills
           allLabel="All categories"
           items={categories}

@@ -132,26 +132,12 @@ describe("dictation sessions", () => {
     }
   });
 
-  it("never has a two-line exchange, which would need two speakers", () => {
-    for (let seed = 1; seed <= 4; seed++) {
-      for (const item of buildMixedSession(
-        options(seed, { format: "mixed", exercises: ["dictation", "translate"] }),
-      )) {
-        if (!isMatchRound(item) && item.exercise === "dictation") {
-          expect(item.translation!.sentence.es).not.toContain("\n");
-        }
-      }
-    }
-  });
-
-  it("comes up when chosen alongside other exercises", () => {
+  it("is never mixed in with other exercises, even when chosen alongside them", () => {
     const chosen: Exercise[] = ["dictation", "gap", "typed"];
-    let dictations = 0;
     for (let seed = 1; seed <= 6; seed++) {
       const found = exercisesIn(seed, { exercises: chosen });
-      expect(found.every((exercise) => chosen.includes(exercise as Exercise))).toBe(true);
-      dictations += found.filter((exercise) => exercise === "dictation").length;
+      expect(found.length).toBeGreaterThan(0);
+      expect(found.every((exercise) => exercise === "gap" || exercise === "typed")).toBe(true);
     }
-    expect(dictations).toBeGreaterThan(6);
   });
 });

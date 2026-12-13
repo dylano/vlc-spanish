@@ -139,9 +139,20 @@ export interface CustomChoice {
   tags: string[];
   /** Verb tenses, shown once a tense beyond the present is opted into. */
   tenses: string[];
+  /**
+   * Listening (Dictation) rather than Reading. `exercises` is the reading choice,
+   * kept while listening so switching back finds it as it was.
+   */
+  listening: boolean;
 }
 
-export const DEFAULT_CUSTOM: CustomChoice = { words: "all", exercises: [], tags: [], tenses: [] };
+export const DEFAULT_CUSTOM: CustomChoice = {
+  words: "all",
+  exercises: [],
+  tags: [],
+  tenses: [],
+  listening: false,
+};
 
 const strings = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
@@ -156,6 +167,7 @@ export function readCustom(store: Storage | undefined = storage()): CustomChoice
       exercises: strings(parsed.exercises),
       tags: strings(parsed.tags),
       tenses: strings(parsed.tenses),
+      listening: parsed.listening === true,
     };
   } catch {
     return DEFAULT_CUSTOM;

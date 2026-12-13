@@ -64,9 +64,10 @@ export const DEFAULT_CONFIG: QuizConfig = {
 export type Exercise = "typed" | "choice" | "match" | "gap" | "mistake" | "translate" | "dictation";
 
 /**
- * Exercises a session only has when they are chosen by name: never in General
- * practice, nor in Custom practice's All types. Dictation talks out loud, which
- * should never come as a surprise on a bus (decided 2026-12-11).
+ * Exercises that are a session of their own, only ever chosen by name: never in
+ * General practice, in Custom practice's All types, or mixed in with other
+ * exercises. Dictation talks out loud, which should never come as a surprise on
+ * a bus (decided 2026-12-11), nor in the middle of a reading session (2026-12-13).
  */
 export const CHOSEN_ONLY: ReadonlySet<Exercise> = new Set(["dictation"]);
 
@@ -682,8 +683,8 @@ export const MIX_WEIGHTS: Record<Exercise, number> = {
   mistake: 2,
   // Ungraded, so it schedules nothing; still worth a regular appearance.
   translate: 1,
-  // Only ever in the mix when chosen by name, so it gets a fair share of it.
-  dictation: 2,
+  // Never in a mix: a session of its own (CHOSEN_ONLY).
+  dictation: 0,
 };
 
 /**
@@ -742,8 +743,9 @@ export function buildMixedSession(sessionOptions: BuildSessionOptions): SessionI
   const random = options.random ?? Math.random;
   const size = options.config.size;
   const chosen = options.config.exercises;
+  // A session-of-its-own exercise is never mixed in, even when chosen with others.
   const allowed = (exercise: Exercise) =>
-    !chosen || chosen.length === 0 ? !CHOSEN_ONLY.has(exercise) : chosen.includes(exercise);
+    !CHOSEN_ONLY.has(exercise) && (!chosen || chosen.length === 0 || chosen.includes(exercise));
   // The caps keep the easy exercises from crowding out typing. Without typing in
   // the mix there is nothing to protect, and a cap would only end the session early.
   const capped = allowed("typed");
@@ -758,15 +760,11 @@ export function buildMixedSession(sessionOptions: BuildSessionOptions): SessionI
   const makeGap = gapMaker(options);
   const makeMistake = sentenceMaker(options, renderMistake, (mistake) => mistake.entryId);
   const makeTranslation = sentenceMaker(options, renderTranslation);
-  const makeDictation = allowed("dictation")
-    ? sentenceMaker(spokenOnly(options), renderTranslation)
-    : undefined;
   let budget = Math.min(options.config.size, remaining.length);
   let roundsPossible = true;
   let gapsPossible = makeGap !== undefined;
   let mistakesPossible = makeMistake !== undefined;
   let translationsPossible = makeTranslation !== undefined;
-  let dictationsPossible = makeDictation !== undefined;
   const plan: Planned[] = [];
   let early = 0;
   // Words the app has not asked yet, and how many of them this session owes.
@@ -813,8 +811,7 @@ export function buildMixedSession(sessionOptions: BuildSessionOptions): SessionI
       gap: allowed("gap") && gapsPossible,
       mistake: allowed("mistake") && mistakesPossible,
       translate: allowed("translate") && translationsPossible,
-      // A translation's sentences, heard instead of read; one speaker's only.
-      dictation: allowed("dictation") && dictationsPossible,
+      dictation: false,
     };
     const weights = { ...MIX_WEIGHTS };
     for (const exercise of Object.keys(weights) as Exercise[]) {
@@ -867,17 +864,14 @@ export function buildMixedSession(sessionOptions: BuildSessionOptions): SessionI
       }
       continue;
     }
-    if (exercise === "translate" || exercise === "dictation") {
-      const make = exercise === "translate" ? makeTranslation : makeDictation;
-      const next = make?.(remaining, taken, dueOnly);
+    if (exercise === "translate") {
+      const next = makeTranslation?.(remaining, taken, dueOnly);
       if (next) {
         if (next.early) early++;
         plan.push({ exercise, card: next.card, translation: next.made });
         budget -= 1;
-      } else if (exercise === "translate") {
-        translationsPossible = false;
       } else {
-        dictationsPossible = false;
+        translationsPossible = false;
       }
       continue;
     }
@@ -905,6 +899,8 @@ export function buildMixedSession(sessionOptions: BuildSessionOptions): SessionI
       roundsPossible = false;
       continue;
     }
+    // Never picked (never possible in a mix), but ruled out for the plan's types.
+    if (exercise === "dictation") break;
     const [next] = remaining.splice(
       remaining.findIndex((card) => isWordCard(card.entry)),
       1,

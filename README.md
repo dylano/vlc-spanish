@@ -215,8 +215,8 @@ into components.
   so a screen reader hears "New · 27 October, see all notes" rather than the whole note, and × sits
   above it and only dismisses.
 - **Custom practice** (`/custom`) — on top, **All words | Problem words · N**; then **Exercise
-  Types** and **Categories** as pills, each under its own checkbox (**All types**, **All
-  categories**) on its own line, set apart so it reads as the default. Choosing a pill narrows to it, several can be chosen, clearing the
+  Types** and **Vocabulary categories** as pills, each under its own checkbox (**All of these**,
+  **All categories**) on its own line, set apart so it reads as the default. Choosing a pill narrows to it, several can be chosen, clearing the
   last one goes back to All, and ticking All clears them. With Problem words chosen the
   categories grey out rather than hide (board 5e over 5d): the list ignores categories, and the
   choice comes back on All words. **Start practice** sticks just above the nav, since with every
@@ -227,16 +227,25 @@ into components.
   The choices are kept for next time (`vlc-spanish:custom`); there is no summary line and no note
   saying so. The Words and Sentences groups both have a Translate, so the pills say "Translate a
   word" and "Translate a sentence". Once the pretérito perfecto or the futuro is ticked in Settings,
-  a **Verb Tenses** row sits between Exercise Types and Categories (board C2): **All tenses**, then
+  a **Verb Tenses** row sits between Exercise Types and Vocabulary categories (board C2): **All tenses**, then
   _Presente_ and a pill for each tense ticked (_Pretérito perfecto_, _Futuro simple_). All mixes
   them as General practice does; any other choice goes to the URL as a list
   (`tense=perfecto,futuro`). The later tenses are only in sentences, so without _Presente_ the word
   exercises grey out and are left out of the session (with only word exercises chosen, every
   sentence exercise is used instead, Dictation apart). Until a later tense is ticked the row is not
-  there, and a saved choice of a tense since unticked has no effect. **Dictation** is a pill among
-  the sentence exercises and only plays when chosen: All types leaves it out. On a device with no
-  Spanish voice it greys out, with a line saying why; while the browser is still listing its voices
-  it stays offered.
+  there, and a saved choice of a tense since unticked has no effect. Exercise Types
+  is one choice of two kinds (board E2 on the Dictation mockups): a **Reading** radio with the
+  pills and All of these nested under it on a hairline, and a **Listening** radio with one line
+  under it, "**Dictation.** Reads sentences aloud for you to transcribe." Dictation is a session of
+  its own, so nothing ever speaks unannounced: never mixed with reading, never in All of these
+  (decided 2026-12-13, after Dictation and Translate a sentence came up mixed). With Listening
+  chosen, Reading's options stay in place, dimmed but live: ticking All of these or a pill chooses
+  Reading again, and the reading choice is kept while listening, so it comes back as it was left.
+  Tenses and categories still narrow Dictation's sentences. Opened from another screen to practice
+  some words (Problem words, a Dictionary category), the screen is always on Reading. A mixed
+  session asked for by URL leaves Dictation out (`CHOSEN_ONLY` in `src/lib/session.ts`). On a
+  device with no Spanish voice Listening greys out and its line says why; while the browser is
+  still listing its voices it stays offered.
 - **Quiz** — one prompt at a time, typed answer, inline verdict, progress bar, and a summary
   listing what to look at again. Nouns are prompted with "include the article"; the other way round, a Spanish noun is
   shown with its article (_la manzana_, _el agua_, _el/la estudiante_), as in the Dictionary. A session is full
@@ -348,7 +357,7 @@ into components.
   otherwise. Like a translation, though, it schedules nothing and never puts a word on Problem
   words (decided 2026-12-11); the summary counts the correct ones as perfect ("● 6 perfect
   sentences!"). It is the one exercise a session has only when chosen by name (`CHOSEN_ONLY`): never
-  in General practice, nor in Custom practice's All types, since a session that suddenly talks would
+  in General practice, never mixed with other exercises, since a session that suddenly talks would
   be unwelcome on a bus. No key replays it on a computer: letters type, and Play is a tap away.
   The voice is the one chosen in Settings, or the best there is (see Dictation voice, below):
   `speakSpanish` in `src/app/speech.ts`, which, when an online voice fails mid-sentence, starts
@@ -495,8 +504,10 @@ Everything else lives in the browser's **local storage** (`src/app/local.ts`), u
   back in that order whatever order they were ticked in; absent or empty means the present only.
 - `vlc-spanish:dictation-voice` — the voice chosen for Dictation, by its `voiceURI`; absent or
   empty means Automatic.
-- `vlc-spanish:custom` — the last Custom practice choice: which words, and the chosen modes,
-  categories and verb tenses (empty lists mean All).
+- `vlc-spanish:custom` — the last Custom practice choice: which words, Reading or Listening, and
+  the chosen modes, categories and verb tenses (empty lists mean All). A choice saved before
+  Listening existed with Dictation as its only mode opens on Listening; with Dictation among
+  others, it opens on Reading without it.
 - `vlc-spanish:note-dismissed` — the date of the last release note dismissed with ×; a note dated
   later shows, an edit to the same note does not.
 - `vlc-spanish:update-checked` — when Home last asked which build is live; it asks again after 6

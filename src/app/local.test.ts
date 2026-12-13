@@ -131,6 +131,7 @@ describe("custom practice choices", () => {
       exercises: ["gap"],
       tags: ["food"],
       tenses: ["perfecto"],
+      listening: true,
     };
     writeCustom(choice, store);
     expect(readCustom(store)).toEqual(choice);
@@ -143,7 +144,7 @@ describe("custom practice choices", () => {
       readCustom(
         memoryStorage({ [CUSTOM_KEY]: '{"words": 3, "exercises": [1, "gap"], "tags": "x"}' }),
       ),
-    ).toEqual({ words: "all", exercises: ["gap"], tags: [], tenses: [] });
+    ).toEqual({ words: "all", exercises: ["gap"], tags: [], tenses: [], listening: false });
   });
 });
 

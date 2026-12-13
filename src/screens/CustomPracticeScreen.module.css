@@ -145,6 +145,89 @@
   opacity: 0.35;
 }
 
+/* Reading's options while Listening is chosen: dimmed, but a tap still chooses. */
+.setAside {
+  opacity: 0.5;
+}
+
+/* Reading or Listening: a radio each, the kind's options nested under it. */
+.kind {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  margin-top: 8px;
+  padding-right: 8px;
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.kind:has(.radio:not(:checked)) {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.kind:has(:disabled) {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.radio {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border: 1.5px solid var(--muted);
+  border-radius: 50%;
+  background: transparent;
+  cursor: inherit;
+}
+
+.radio:checked {
+  border-color: var(--accent);
+}
+
+.radio:checked::after {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.radio:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Indented under its radio, on a hairline that ties it to the choice above. */
+.nest {
+  margin-left: 9px;
+  padding: 0 0 4px 20px;
+  border-left: 1px solid var(--rule);
+}
+
+.nest > .all:first-child {
+  margin-top: 0;
+}
+
+.nestNote {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.nestNote strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
 .spacer {
   flex: 1;
   min-height: 12px;
@@ -162,12 +245,4 @@
    perfecto is chosen, whose sentences are all there is. */
 .pillOff {
   opacity: 0.35;
-}
-
-/* Why a pill is greyed out, when it is not obvious: Dictation without a voice. */
-.pillNote {
-  margin: 8px 0 0;
-  font-size: 0.8125rem;
-  line-height: 1.5;
-  color: var(--muted);
 }
