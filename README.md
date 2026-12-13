@@ -31,8 +31,7 @@ public endpoint at all.
 The app is built together with Claude Code: the code, the design canvases and the dictionary
 entries. That is noted here once rather than as a co-author line on every commit.
 
-See [PLAN.md](PLAN.md) for the original spec. Where this README and PLAN.md disagree, this README is
-current — notably PLAN.md §6 describes an in-app "add words" flow that is not being built.
+See [PLAN.md](PLAN.md) for the original spec. Where this README and PLAN.md disagree, this README is current.
 
 ## Stack
 
@@ -41,9 +40,9 @@ current — notably PLAN.md §6 describes an in-app "add words" flow that is not
 - **react-router** in declarative mode
 - **zod** as the single source of truth for data shapes — runtime validation and TS types both
   derive from `src/lib/schema.ts`
-- **react-confetti** for the perfect-session celebration, the same package as the cribbage app
+- **react-confetti** for the perfect-session celebration
 - **Netlify** static hosting; no functions, no storage
-- Plain CSS with CSS modules. No Tailwind, no CSS-in-JS.
+- Plain CSS with CSS modules
 
 ## Commands
 
@@ -520,10 +519,6 @@ What local storage means in practice:
 - **Unreadable data starts empty** rather than breaking the app, as does blocked storage (private
   windows): the session still works, it is just not remembered.
 
-Until September 2026 users and progress lived in Netlify Blobs behind two unauthenticated
-functions. They were removed to make the app single-user with nothing stored remotely; production
-progress was deliberately not migrated.
-
 **Numbers are in the dictionary but not in the drill.** They are a large share of the entries, which
 crowded out the words that carry meaning, so `isDrillable` in `src/lib/session.ts` holds back
 anything tagged `numbers`. They are still searchable in the dictionary, and a session that asks for
@@ -586,7 +581,7 @@ so far, **newest first**. Home shows only the latest one that has started.
 ## Working on the dictionary
 
 `data/dictionary.json` is the source of truth, it lives in git, and it is **bundled into the app at
-build time** (`src/app/dictionary.ts`). There is no copy of it in Netlify Blobs and no import step:
+build time** (`src/app/dictionary.ts`). There is no import step:
 publishing words means committing the file and pushing, and the Netlify deploy ships them.
 
 There is no way to add words from inside the app — that is deliberate. New words are written into
@@ -648,14 +643,6 @@ keyed by entry id and stored on each device, so **changing an id orphans that wo
 word starts again as new. Orphaned progress rows are harmless and ignored when scheduling. Correcting
 the `es` text without touching the `id` keeps progress intact, at the cost of an id that no longer
 matches the headword (the validator warns).
-
-### Why not Blobs
-
-Until September 2026 the dictionary lived in Netlify Blobs, pushed there by an import script through
-an unauthenticated `POST /api/entries`. That design came from the original plan for in-app word
-adding. Once words were only ever authored in git, the Blobs copy was a second source of truth kept
-in sync by hand, with a public write path and a `--url` flag that silently imported into the local
-store if you forgot it.
 
 ## Sentence frames
 
@@ -1270,7 +1257,3 @@ functions and no environment variables. `netlify.toml` serves `sw.js`, the manif
 Node 22 like the Netlify build. They are separate from deploying — the Netlify build stops only on a
 validator or type error, not on a failing test — so a red check on a PR is the signal to look before
 merging.
-
-If the old Netlify Blobs store still holds data from the multi-user version (`users`,
-`progress/dylan`, `dictionary` in the `vocab` store), nothing reads it; with the CLI linked to the site
-(`netlify link`) it can be removed with `netlify blobs:delete vocab <key>`.
