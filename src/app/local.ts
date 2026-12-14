@@ -3,8 +3,8 @@ import { TENSES, type Tense } from "../lib/sentences/frames.ts";
 
 /*
  * Everything the app remembers lives in this browser's local storage: the
- * learner's name, their progress, three settings (theme, session length, verb
- * tenses), the
+ * learner's name, their progress, four settings (theme, session length, verb
+ * tenses, Dictation's voice), the
  * last Custom practice choices, the release note they dismissed and when the app
  * last checked for a newer build. There is no server and no account, so
  * progress belongs to one browser on one device.
@@ -23,6 +23,7 @@ export const THEME_KEY = "vlc-spanish:theme";
 export const SESSION_SIZE_KEY = "vlc-spanish:session-size";
 export const CUSTOM_KEY = "vlc-spanish:custom";
 export const TENSES_KEY = "vlc-spanish:tenses";
+export const DICTATION_VOICE_KEY = "vlc-spanish:dictation-voice";
 export const NOTE_DISMISSED_KEY = "vlc-spanish:note-dismissed";
 export const UPDATE_CHECKED_KEY = "vlc-spanish:update-checked";
 /** In session storage: set just before reloading onto a newer build, read once after. */
@@ -138,9 +139,20 @@ export interface CustomChoice {
   tags: string[];
   /** Verb tenses, shown once a tense beyond the present is opted into. */
   tenses: string[];
+  /**
+   * Listening (Dictation) rather than Reading. `exercises` is the reading choice,
+   * kept while listening so switching back finds it as it was.
+   */
+  listening: boolean;
 }
 
-export const DEFAULT_CUSTOM: CustomChoice = { words: "all", exercises: [], tags: [], tenses: [] };
+export const DEFAULT_CUSTOM: CustomChoice = {
+  words: "all",
+  exercises: [],
+  tags: [],
+  tenses: [],
+  listening: false,
+};
 
 const strings = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
@@ -155,6 +167,7 @@ export function readCustom(store: Storage | undefined = storage()): CustomChoice
       exercises: strings(parsed.exercises),
       tags: strings(parsed.tags),
       tenses: strings(parsed.tenses),
+      listening: parsed.listening === true,
     };
   } catch {
     return DEFAULT_CUSTOM;
@@ -164,6 +177,29 @@ export function readCustom(store: Storage | undefined = storage()): CustomChoice
 export function writeCustom(choice: CustomChoice, store: Storage | undefined = storage()): void {
   try {
     store?.setItem(CUSTOM_KEY, JSON.stringify(choice));
+  } catch {
+    // The choice still applies for this visit.
+  }
+}
+
+/**
+ * The voice chosen for Dictation, by its voiceURI; undefined for Automatic,
+ * which is stored as an empty string (the storage here has no remove).
+ */
+export function readDictationVoice(store: Storage | undefined = storage()): string | undefined {
+  try {
+    return store?.getItem(DICTATION_VOICE_KEY) || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function writeDictationVoice(
+  voiceURI: string | undefined,
+  store: Storage | undefined = storage(),
+): void {
+  try {
+    store?.setItem(DICTATION_VOICE_KEY, voiceURI ?? "");
   } catch {
     // The choice still applies for this visit.
   }

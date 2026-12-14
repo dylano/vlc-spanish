@@ -4,6 +4,7 @@ import { useShortcuts } from "./app/shortcuts.ts";
 import { StoreProvider } from "./app/store.tsx";
 import { useStore } from "./app/store-context.ts";
 import CustomPracticeScreen from "./screens/CustomPracticeScreen.tsx";
+import DictationVoiceScreen from "./screens/DictationVoiceScreen.tsx";
 import DictionaryScreen from "./screens/DictionaryScreen.tsx";
 import HomeScreen from "./screens/HomeScreen.tsx";
 import ProblemWordsScreen from "./screens/ProblemWordsScreen.tsx";
@@ -34,6 +35,7 @@ function Gate() {
         <Route path="problems" element={<ProblemWordsScreen />} />
         <Route path="version" element={<VersionScreen />} />
         <Route path="whats-new" element={<WhatsNewScreen />} />
+        <Route path="dictation-voice" element={<DictationVoiceScreen />} />
         <Route path="*" element={<HomeScreen />} />
       </Route>
     </Routes>

@@ -31,8 +31,7 @@ public endpoint at all.
 The app is built together with Claude Code: the code, the design canvases and the dictionary
 entries. That is noted here once rather than as a co-author line on every commit.
 
-See [PLAN.md](PLAN.md) for the original spec. Where this README and PLAN.md disagree, this README is
-current — notably PLAN.md §6 describes an in-app "add words" flow that is not being built.
+See [PLAN.md](PLAN.md) for the original spec. Where this README and PLAN.md disagree, this README is current.
 
 ## Stack
 
@@ -41,9 +40,9 @@ current — notably PLAN.md §6 describes an in-app "add words" flow that is not
 - **react-router** in declarative mode
 - **zod** as the single source of truth for data shapes — runtime validation and TS types both
   derive from `src/lib/schema.ts`
-- **react-confetti** for the perfect-session celebration, the same package as the cribbage app
+- **react-confetti** for the perfect-session celebration
 - **Netlify** static hosting; no functions, no storage
-- Plain CSS with CSS modules. No Tailwind, no CSS-in-JS.
+- Plain CSS with CSS modules
 
 ## Commands
 
@@ -82,19 +81,20 @@ src/lib/          pure logic, no React, thoroughly tested
   commits.ts        recent commits from GitHub, for the Version screen
   random.ts         seedable shuffle
   sentences/        sentence frames: renderer and checks (frames.ts), gaps (gap.ts), mistakes
-                    (mistake.ts), translations (translate.ts), Spanish verb forms (conjugate.ts:
-                    the present, participles, the pretérito perfecto and the futuro simple),
+                    (mistake.ts), translations (translate.ts), dictations (dictation.ts), Spanish
+                    verb forms (conjugate.ts: the present, participles, the pretérito perfecto
+                    and the futuro simple),
                     English inflection (english.ts, past participles and "will" included)
   dates.ts          ISO calendar-date maths in whole local days
   slug.ts           stable entry ids
 src/
   app/            store (context), local storage (local.ts), theme (theme.ts), the update check
-                  (update.ts), the bundled
+                  (update.ts), Spanish read aloud (speech.ts), the bundled
                   dictionary, sentence data and release note, the shells, and Button (below)
   screens/        one file per screen, each with a CSS module beside it
                   (ConjugationDialog is the Dictionary's verb table, a dialog rather than a screen)
     quiz/           one component per exercise (typed and gaps, multiple choice, matching, find the
-                    mistake, translate), and the list of them (exercises.ts) Custom practice
+                    mistake, translate, dictation), and the list of them (exercises.ts) Custom practice
                     offers; QuizScreen runs the session
 scripts/
   validate-dictionary.ts   schema check with warnings, exits non-zero on error; gates the build
@@ -215,8 +215,8 @@ into components.
   so a screen reader hears "New · 27 October, see all notes" rather than the whole note, and × sits
   above it and only dismisses.
 - **Custom practice** (`/custom`) — on top, **All words | Problem words · N**; then **Exercise
-  Types** and **Categories** as pills, each under its own checkbox (**All types**, **All
-  categories**) on its own line, set apart so it reads as the default. Choosing a pill narrows to it, several can be chosen, clearing the
+  Types** and **Vocabulary categories** as pills, each under its own checkbox (**All of these**,
+  **All categories**) on its own line, set apart so it reads as the default. Choosing a pill narrows to it, several can be chosen, clearing the
   last one goes back to All, and ticking All clears them. With Problem words chosen the
   categories grey out rather than hide (board 5e over 5d): the list ignores categories, and the
   choice comes back on All words. **Start practice** sticks just above the nav, since with every
@@ -227,13 +227,25 @@ into components.
   The choices are kept for next time (`vlc-spanish:custom`); there is no summary line and no note
   saying so. The Words and Sentences groups both have a Translate, so the pills say "Translate a
   word" and "Translate a sentence". Once the pretérito perfecto or the futuro is ticked in Settings,
-  a **Verb Tenses** row sits between Exercise Types and Categories (board C2): **All tenses**, then
+  a **Verb Tenses** row sits between Exercise Types and Vocabulary categories (board C2): **All tenses**, then
   _Presente_ and a pill for each tense ticked (_Pretérito perfecto_, _Futuro simple_). All mixes
   them as General practice does; any other choice goes to the URL as a list
   (`tense=perfecto,futuro`). The later tenses are only in sentences, so without _Presente_ the word
   exercises grey out and are left out of the session (with only word exercises chosen, every
-  sentence exercise is used instead). Until a later tense is ticked the row is not there, and a
-  saved choice of a tense since unticked has no effect.
+  sentence exercise is used instead, Dictation apart). Until a later tense is ticked the row is not
+  there, and a saved choice of a tense since unticked has no effect. Exercise Types
+  is one choice of two kinds (board E2 on the Dictation mockups): a **Reading** radio with the
+  pills and All of these nested under it on a hairline, and a **Listening** radio with one line
+  under it, "**Dictation.** Reads sentences aloud for you to transcribe." Dictation is a session of
+  its own, so nothing ever speaks unannounced: never mixed with reading, never in All of these
+  (decided 2026-12-13, after Dictation and Translate a sentence came up mixed). With Listening
+  chosen, Reading's options stay in place, dimmed but live: ticking All of these or a pill chooses
+  Reading again, and the reading choice is kept while listening, so it comes back as it was left.
+  Tenses and categories still narrow Dictation's sentences. Opened from another screen to practice
+  some words (Problem words, a Dictionary category), the screen is always on Reading. A mixed
+  session asked for by URL leaves Dictation out (`CHOSEN_ONLY` in `src/lib/session.ts`). On a
+  device with no Spanish voice Listening greys out and its line says why; while the browser is
+  still listing its voices it stays offered.
 - **Quiz** — one prompt at a time, typed answer, inline verdict, progress bar, and a summary
   listing what to look at again. Nouns are prompted with "include the article"; the other way round, a Spanish noun is
   shown with its article (_la manzana_, _el agua_, _el/la estudiante_), as in the Dictionary. A session is full
@@ -325,6 +337,31 @@ into components.
   turn, and the session grows (the progress bar with it). Translations stay unscored throughout. Some
   structures span several patterns (a verb with _mucho_ in one, with _dos veces a la semana_ in
   another); grouping those so the extra sentences mix them is a possible next step.
+  **Dictation**: the phone says a Spanish sentence and the learner writes it down
+  (`DictationExercise`; boards L1 and R2 on the Dictation mockups,
+  <https://claude.ai/code/artifact/fbfc1e28-1ab9-4f46-baef-63aefc6b008e>). The sentences are the
+  ones Translate a sentence makes, heard instead of read, except the two-line exchanges
+  (_¿Comprarás el helado? / Sí, lo compraré…_): they need two speakers, and one voice reading both
+  sounds like talking to oneself (decided 2026-12-11). Two voices were considered, but browsers
+  don't say which voice is male or female, and the voices differ on every phone. A large Play stands where the prompt would
+  be, since the sound is the question; beside it, how often it has played and **Slower** (0.6×,
+  picked by ear on a voice test page while it was built). It plays once on arrival (Safari waits for a first tap) and
+  again as often as asked, which costs nothing. Tapping Play keeps the keyboard up. After Submit, as
+  in Translate, **You wrote** sits above **What was said**, each difference picked out
+  (`checkDictation` in `src/lib/sentences/dictation.ts`): in what was said, a word left out or
+  misheard is shaded red and a missed accent amber; in what was typed, a word that wasn't said is
+  struck out. Words are lined up by the longest run they share, so one word dropped doesn't throw
+  off the rest. **It means** gives the English under it, and Play again and Slower stay. Unlike a
+  translation there is exactly one right answer, so there is a verdict: **Correct** ignoring
+  capitals and punctuation, **Almost** when only accents (or an ñ) are wrong, **Not quite**
+  otherwise. Like a translation, though, it schedules nothing and never puts a word on Problem
+  words (decided 2026-12-11); the summary counts the correct ones as perfect ("● 6 perfect
+  sentences!"). It is the one exercise a session has only when chosen by name (`CHOSEN_ONLY`): never
+  in General practice, never mixed with other exercises, since a session that suddenly talks would
+  be unwelcome on a bus. No key replays it on a computer: letters type, and Play is a tap away.
+  The voice is the one chosen in Settings, or the best there is (see Dictation voice, below):
+  `speakSpanish` in `src/app/speech.ts`, which, when an online voice fails mid-sentence, starts
+  again in the best voice on the device.
 - **Problem words** (`/problems`) — every word missed at least once, most missed first, with the
   count and, when the last answer was wrong, "recent miss" (`src/lib/problems.ts`: `lapses` summed over both
   directions; ties put a word still wrong first, then the lower ease). Only a **wrong** answer counts:
@@ -400,7 +437,8 @@ into components.
   tells the whole tense, since every person adds its ending to the same stem. _Gustar_ shows
   _gustará_, the form it is said in.
 - **Settings** — in the order of board S3 (2026-11-20): your name (editable), the **What's new** row,
-  **appearance**, **session length**, **Verb Tenses**, then the version line, with the note that
+  **appearance**, **session length**, **Verb Tenses**, a **Dictation voice** row naming the voice in
+  use (only on a device with a Spanish voice; it opens Dictation voice, below), then the version line, with the note that
   progress is kept on this device at the very bottom. The "Your practice" counts were removed. No
   other users, no switching. **Verb Tenses** lists _Presente_ ("como · ves · lo hacemos"), ticked for
   good with its box dimmed, then _Pretérito perfecto_ ("he comido · has visto · lo hemos hecho")
@@ -432,19 +470,44 @@ rev-parse` locally, marked "+ local changes" when the tree is dirty), injected a
   page; the other options put the notes inside the Version screen, beside or among the commits
   (board D threaded each note above the change that shipped it). The notes are written for
   learners and the commits for the developer, so they get separate screens, one tap apart.
+- **Dictation voice** (`/dictation-voice`) — which voice Dictation speaks in, opened from its row in
+  Settings (boards V2 and V2b on the Dictation mockups: one row, so Settings itself stays short).
+  **Automatic** is the default and says which voice it is using now; then the device's Spain
+  voices, and the rest folded under "Other Spanish voices". A row chooses; its ▶ only plays a
+  sample (_Hacéis la compra a las cinco y media_), so every voice can be heard before choosing. The
+  choice is kept on this device (`vlc-spanish:dictation-voice`, by `voiceURI`). If that voice goes
+  away (another browser, an OS update), Automatic takes over without a word, and the choice comes
+  back if the voice does (`dictationVoice` in `src/app/speech.ts`). The voices are the device's own
+  text-to-speech (`speechSynthesis`): no server, but every phone has a different set, so the
+  choice is by ear rather than by name (Android lists codes like _es-es-x-eed-local_).
+  **Automatic's ranking** (`spanishVoices`): Spain's voices first. Within them, while the device is
+  online, voices that need the internet lead: Chrome's Google español sounds far better than a
+  computer's own voices. Offline they can't speak, so they go to the bottom. Then the better-sounding
+  version of a voice: Apple ships each one as super-compact (tiny and robotic, what a Mac has until
+  a better one is downloaded), compact, enhanced and premium, and says which in the voice's id
+  (Firefox does; Chrome doesn't). Apple's character voices (Eddy, Grandma, Rocko), which Macs and
+  iPhones list before the real ones, go last. The browser may list its voices a moment after a
+  screen opens, so the screens that show them check right away and again on `voiceschanged`
+  (`watchVoices`). A hidden Voice Test page did this job while Dictation was being built, with
+  three speeds to pick Slower by ear and a log of each play; it was removed once this screen
+  existed.
 
 ## Data
 
 The dictionary ships with the app (see [Working on the dictionary](#working-on-the-dictionary)).
-Everything else lives in the browser's **local storage** (`src/app/local.ts`), under eight keys:
+Everything else lives in the browser's **local storage** (`src/app/local.ts`), under nine keys:
 
 - `vlc-spanish:name` — the name given on first start.
 - `vlc-spanish:theme` — `light` or `dark` once chosen in Settings; absent means follow the device.
 - `vlc-spanish:session-size` — words per session from Settings; absent means 15.
 - `vlc-spanish:tenses` — the later tenses ticked in Settings, `"perfecto"` and `"futuro"`, read
   back in that order whatever order they were ticked in; absent or empty means the present only.
-- `vlc-spanish:custom` — the last Custom practice choice: which words, and the chosen modes,
-  categories and verb tenses (empty lists mean All).
+- `vlc-spanish:dictation-voice` — the voice chosen for Dictation, by its `voiceURI`; absent or
+  empty means Automatic.
+- `vlc-spanish:custom` — the last Custom practice choice: which words, Reading or Listening, and
+  the chosen modes, categories and verb tenses (empty lists mean All). A choice saved before
+  Listening existed with Dictation as its only mode opens on Listening; with Dictation among
+  others, it opens on Reading without it.
 - `vlc-spanish:note-dismissed` — the date of the last release note dismissed with ×; a note dated
   later shows, an edit to the same note does not.
 - `vlc-spanish:update-checked` — when Home last asked which build is live; it asks again after 6
@@ -466,10 +529,6 @@ What local storage means in practice:
   (`navigator.storage.persist()`), which browsers are free to refuse.
 - **Unreadable data starts empty** rather than breaking the app, as does blocked storage (private
   windows): the session still works, it is just not remembered.
-
-Until September 2026 users and progress lived in Netlify Blobs behind two unauthenticated
-functions. They were removed to make the app single-user with nothing stored remotely; production
-progress was deliberately not migrated.
 
 **Numbers are in the dictionary but not in the drill.** They are a large share of the entries, which
 crowded out the words that carry meaning, so `isDrillable` in `src/lib/session.ts` holds back
@@ -533,7 +592,7 @@ so far, **newest first**. Home shows only the latest one that has started.
 ## Working on the dictionary
 
 `data/dictionary.json` is the source of truth, it lives in git, and it is **bundled into the app at
-build time** (`src/app/dictionary.ts`). There is no copy of it in Netlify Blobs and no import step:
+build time** (`src/app/dictionary.ts`). There is no import step:
 publishing words means committing the file and pushing, and the Netlify deploy ships them.
 
 There is no way to add words from inside the app — that is deliberate. New words are written into
@@ -595,14 +654,6 @@ keyed by entry id and stored on each device, so **changing an id orphans that wo
 word starts again as new. Orphaned progress rows are harmless and ignored when scheduling. Correcting
 the `es` text without touching the `id` keeps progress intact, at the cost of an id that no longer
 matches the headword (the validator warns).
-
-### Why not Blobs
-
-Until September 2026 the dictionary lived in Netlify Blobs, pushed there by an import script through
-an unauthenticated `POST /api/entries`. That design came from the original plan for in-app word
-adding. Once words were only ever authored in git, the Blobs copy was a second source of truth kept
-in sync by hand, with a public write path and a `--url` flag that silently imported into the local
-store if you forgot it.
 
 ## Sentence frames
 
@@ -1003,8 +1054,8 @@ Phases 1 and 2 are complete and deployed at [vlc-spanish.netlify.app](https://vl
   folded categories, a word's other forms on its card, and a conjugation table for every verb
 - **Practice**: General practice, and Custom practice for any mix of exercise modes and categories
   or the Problem words list;
-  six exercises (Translate a word, Multiple Choice, Match Pairs, Translate a sentence, Fill in the
-  Blank, Find the Mistake), SM-2 scheduling with recognition answers held to a week, and a
+  seven exercises (Translate a word, Multiple Choice, Match Pairs, Translate a sentence, Fill in the
+  Blank, Find the Mistake, and Dictation, in Custom practice only), SM-2 scheduling with recognition answers held to a week, and a
   per-exercise score in the summary
 - **Sentences**: frames built from any dictionary word, including _gustar_, simple negatives and
   direct object pronouns (_lo, la, los, las_),
@@ -1013,8 +1064,8 @@ Phases 1 and 2 are complete and deployed at [vlc-spanish.netlify.app](https://vl
 - **Problem words**: a list of every word missed, most first, with Practice these
 - **What's new**: a release note on Home, written by hand in `data/release-note.json`
 - **Settings**: name, every release note (What's new), light or dark, session length (10–30
-  words), verb tenses (the pretérito perfecto and the futuro simple as opt-ins), and the recent
-  commits
+  words), verb tenses (the pretérito perfecto and the futuro simple as opt-ins), Dictation's voice,
+  and the recent commits
 - **Pretérito perfecto** and **futuro simple**: each opted into in Settings; a third of the
   sentences each once on, or chosen from Custom practice; every verb's participle and futuro in the
   Dictionary
@@ -1217,7 +1268,3 @@ functions and no environment variables. `netlify.toml` serves `sw.js`, the manif
 Node 22 like the Netlify build. They are separate from deploying — the Netlify build stops only on a
 validator or type error, not on a failing test — so a red check on a PR is the signal to look before
 merging.
-
-If the old Netlify Blobs store still holds data from the multi-user version (`users`,
-`progress/dylan`, `dictionary` in the `vocab` store), nothing reads it; with the CLI linked to the site
-(`netlify link`) it can be removed with `netlify blobs:delete vocab <key>`.

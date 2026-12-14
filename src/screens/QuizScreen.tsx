@@ -14,6 +14,7 @@ import { moreLikeThis } from "../lib/sentences/translate.ts";
 import {
   buildGapSession,
   buildMistakeSession,
+  buildDictationSession,
   buildTranslateSession,
   buildMatchRounds,
   buildMixedSession,
@@ -31,6 +32,7 @@ import ChoiceExercise from "./quiz/ChoiceExercise.tsx";
 import { EXERCISES } from "./quiz/exercises.ts";
 import MatchExercise from "./quiz/MatchExercise.tsx";
 import MistakeExercise from "./quiz/MistakeExercise.tsx";
+import DictationExercise from "./quiz/DictationExercise.tsx";
 import TranslateExercise from "./quiz/TranslateExercise.tsx";
 import { GRADE_OPTIONS, isPerfectSession, type Outcome } from "./quiz/shared.ts";
 import TypedExercise from "./quiz/TypedExercise.tsx";
@@ -44,6 +46,7 @@ const GIVEN_VERB: Record<Exercise, string> = {
   gap: "you wrote",
   mistake: "you answered",
   translate: "you wrote",
+  dictation: "you wrote",
 };
 
 /**
@@ -97,11 +100,14 @@ interface Answered {
   perfect?: boolean;
 }
 
-/** "2 perfect" in a row; "6 perfect translations!" on its own. Undefined for none. */
-function perfectLine(count: number, long: boolean): string | undefined {
+/**
+ * "2 perfect" in a row; "6 perfect translations!" on its own ("sentences" after
+ * Dictation, which is not translating). Undefined for none.
+ */
+function perfectLine(count: number, long: boolean, noun = "translation"): string | undefined {
   if (count === 0) return undefined;
   if (!long) return `${count} perfect`;
-  return `${count} perfect ${count === 1 ? "translation" : "translations"}!`;
+  return `${count} perfect ${count === 1 ? noun : `${noun}s`}!`;
 }
 
 /**
@@ -163,6 +169,7 @@ export default function QuizScreen() {
     if (config.format === "gap") return buildGapSession(options);
     if (config.format === "mistake") return buildMistakeSession(options);
     if (config.format === "translate") return buildTranslateSession(options);
+    if (config.format === "dictation") return buildDictationSession(options);
     return buildSession(options);
   });
 
@@ -254,7 +261,10 @@ export default function QuizScreen() {
 
   if (items.length === 0) {
     const sentenceExercise =
-      config.format === "gap" || config.format === "mistake" || config.format === "translate";
+      config.format === "gap" ||
+      config.format === "mistake" ||
+      config.format === "translate" ||
+      config.format === "dictation";
     const emptyMessage = !sentenceExercise
       ? "There is nothing to practice in this set right now. Try another, or come back later."
       : "No sentence fits the words in this set. Try another, or come back later.";
@@ -357,7 +367,8 @@ export default function QuizScreen() {
           {graded.length === 0 && perfect > 0 ? (
             <p className={styles.tally}>
               <span>
-                <span className={styles.dotCorrect}>●</span> {perfectLine(perfect, true)}
+                <span className={styles.dotCorrect}>●</span>{" "}
+                {perfectLine(perfect, true, config.format === "dictation" ? "sentence" : undefined)}
               </span>
             </p>
           ) : null}
@@ -451,6 +462,7 @@ export default function QuizScreen() {
   // keyboard survive from card to card. Other exercises get a fresh instance each.
   if (item.exercise === "choice") return <ChoiceExercise key={index} {...shared} />;
   if (item.exercise === "mistake") return <MistakeExercise key={index} {...shared} />;
+  if (item.exercise === "dictation") return <DictationExercise key={index} {...shared} />;
   if (item.exercise === "translate") {
     return (
       <TranslateExercise

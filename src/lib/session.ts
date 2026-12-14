@@ -61,7 +61,15 @@ export const DEFAULT_CONFIG: QuizConfig = {
 };
 
 /** How a card is answered. */
-export type Exercise = "typed" | "choice" | "match" | "gap" | "mistake" | "translate";
+export type Exercise = "typed" | "choice" | "match" | "gap" | "mistake" | "translate" | "dictation";
+
+/**
+ * Exercises that are a session of their own, only ever chosen by name: never in
+ * General practice, in Custom practice's All types, or mixed in with other
+ * exercises. Dictation talks out loud, which should never come as a surprise on
+ * a bus (decided 2026-12-11), nor in the middle of a reading session (2026-12-13).
+ */
+export const CHOSEN_ONLY: ReadonlySet<Exercise> = new Set(["dictation"]);
 
 export interface Card {
   exercise: Exercise;
@@ -90,7 +98,10 @@ export interface Card {
   blankCards?: Card[];
   /** The broken sentence for a spot-the-mistake card. */
   mistake?: Mistake;
-  /** The sentence for a translate card, which is never graded or scheduled. */
+  /**
+   * The sentence for a translate or dictation card, which is never scheduled: a
+   * translation is not graded at all, a dictation only for the learner to see.
+   */
   translation?: Translation;
 }
 
@@ -172,6 +183,24 @@ export interface BuildSessionOptions {
    * so they prefer patterns not seen yet. The builders start a fresh one.
    */
   usedFrames?: Set<string>;
+}
+
+/**
+ * The options with only the frames Dictation can use: not the two-line
+ * exchanges (¿Comprarás el helado? / Sí, lo compraré…), which need two
+ * speakers, and one voice reading both sounds like talking to oneself
+ * (decided 2026-12-11).
+ */
+function spokenOnly(options: BuildSessionOptions): BuildSessionOptions {
+  const { sentences } = options;
+  if (!sentences) return options;
+  return {
+    ...options,
+    sentences: {
+      ...sentences,
+      frames: sentences.frames.filter((frame) => !frame.es.includes("\n")),
+    },
+  };
 }
 
 /** The options with a fresh record of frames used, for one session. */
@@ -477,7 +506,7 @@ function sentenceMaker<T>(
 }
 
 /** A session of one sentence exercise only. Empty when the learner cannot have sentences yet. */
-function buildSentenceSession<K extends "mistake" | "translate">(
+function buildSentenceSession<K extends "mistake" | "translate" | "dictation">(
   sessionOptions: BuildSessionOptions,
   exercise: K,
 ): Card[] {
@@ -485,7 +514,7 @@ function buildSentenceSession<K extends "mistake" | "translate">(
   const make =
     exercise === "mistake"
       ? sentenceMaker(options, renderMistake, (mistake) => mistake.entryId)
-      : sentenceMaker(options, renderTranslation);
+      : sentenceMaker(exercise === "dictation" ? spokenOnly(options) : options, renderTranslation);
   if (!make) return [];
   const remaining = rankedCards(options);
   const plan: Planned[] = [];
@@ -497,7 +526,7 @@ function buildSentenceSession<K extends "mistake" | "translate">(
     plan.push(
       exercise === "mistake"
         ? { exercise: "mistake", card: next.card, mistake: next.made as Mistake }
-        : { exercise: "translate", card: next.card, translation: next.made as Translation },
+        : { exercise, card: next.card, translation: next.made as Translation },
     );
   }
   return finalize(plan, options) as Card[];
@@ -511,6 +540,11 @@ export function buildMistakeSession(options: BuildSessionOptions): Card[] {
 /** A session of translations only. Empty when the learner cannot have sentences yet. */
 export function buildTranslateSession(options: BuildSessionOptions): Card[] {
   return buildSentenceSession(options, "translate");
+}
+
+/** A session of dictations only. Empty when the learner cannot have sentences yet. */
+export function buildDictationSession(options: BuildSessionOptions): Card[] {
+  return buildSentenceSession(options, "dictation");
 }
 
 /** A session of gaps only. Empty when the learner cannot have sentences yet. */
@@ -578,7 +612,7 @@ type Planned =
   | { exercise: "typed" | "choice"; card: Card }
   | ({ exercise: "gap" } & MadeGap)
   | { exercise: "mistake"; card: Card; mistake: Mistake }
-  | { exercise: "translate"; card: Card; translation: Translation }
+  | { exercise: "translate" | "dictation"; card: Card; translation: Translation }
   | { exercise: "match"; cards: Card[] };
 
 /**
@@ -649,6 +683,8 @@ export const MIX_WEIGHTS: Record<Exercise, number> = {
   mistake: 2,
   // Ungraded, so it schedules nothing; still worth a regular appearance.
   translate: 1,
+  // Never in a mix: a session of its own (CHOSEN_ONLY).
+  dictation: 0,
 };
 
 /**
@@ -707,8 +743,9 @@ export function buildMixedSession(sessionOptions: BuildSessionOptions): SessionI
   const random = options.random ?? Math.random;
   const size = options.config.size;
   const chosen = options.config.exercises;
+  // A session-of-its-own exercise is never mixed in, even when chosen with others.
   const allowed = (exercise: Exercise) =>
-    !chosen || chosen.length === 0 || chosen.includes(exercise);
+    !CHOSEN_ONLY.has(exercise) && (!chosen || chosen.length === 0 || chosen.includes(exercise));
   // The caps keep the easy exercises from crowding out typing. Without typing in
   // the mix there is nothing to protect, and a cap would only end the session early.
   const capped = allowed("typed");
@@ -774,6 +811,7 @@ export function buildMixedSession(sessionOptions: BuildSessionOptions): SessionI
       gap: allowed("gap") && gapsPossible,
       mistake: allowed("mistake") && mistakesPossible,
       translate: allowed("translate") && translationsPossible,
+      dictation: false,
     };
     const weights = { ...MIX_WEIGHTS };
     for (const exercise of Object.keys(weights) as Exercise[]) {
@@ -861,6 +899,8 @@ export function buildMixedSession(sessionOptions: BuildSessionOptions): SessionI
       roundsPossible = false;
       continue;
     }
+    // Never picked (never possible in a mix), but ruled out for the plan's types.
+    if (exercise === "dictation") break;
     const [next] = remaining.splice(
       remaining.findIndex((card) => isWordCard(card.entry)),
       1,
@@ -885,7 +925,10 @@ function finalize(plan: Planned[], options: BuildSessionOptions): SessionItem[] 
   const flat = plan.flatMap((step) =>
     "cards" in step
       ? step.cards
-      : step.exercise === "gap" || step.exercise === "mistake" || step.exercise === "translate"
+      : step.exercise === "gap" ||
+          step.exercise === "mistake" ||
+          step.exercise === "translate" ||
+          step.exercise === "dictation"
         ? []
         : [step.card],
   );
@@ -896,8 +939,8 @@ function finalize(plan: Planned[], options: BuildSessionOptions): SessionItem[] 
     if (step.exercise === "mistake") {
       return { ...step.card, exercise: "mistake", mistake: step.mistake };
     }
-    if (step.exercise === "translate") {
-      return { ...step.card, exercise: "translate", translation: step.translation };
+    if (step.exercise === "translate" || step.exercise === "dictation") {
+      return { ...step.card, exercise: step.exercise, translation: step.translation };
     }
     if (step.exercise === "gap") {
       return {

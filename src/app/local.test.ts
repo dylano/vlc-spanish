@@ -11,12 +11,14 @@ import {
   PROGRESS_KEY,
   markJustUpdated,
   readCustom,
+  readDictationVoice,
   readNoteDismissed,
   readName,
   readProgress,
   readUpdateChecked,
   takeJustUpdated,
   writeCustom,
+  writeDictationVoice,
   writeNoteDismissed,
   writeName,
   writeProgress,
@@ -129,6 +131,7 @@ describe("custom practice choices", () => {
       exercises: ["gap"],
       tags: ["food"],
       tenses: ["perfecto"],
+      listening: true,
     };
     writeCustom(choice, store);
     expect(readCustom(store)).toEqual(choice);
@@ -141,7 +144,18 @@ describe("custom practice choices", () => {
       readCustom(
         memoryStorage({ [CUSTOM_KEY]: '{"words": 3, "exercises": [1, "gap"], "tags": "x"}' }),
       ),
-    ).toEqual({ words: "all", exercises: ["gap"], tags: [], tenses: [] });
+    ).toEqual({ words: "all", exercises: ["gap"], tags: [], tenses: [], listening: false });
+  });
+});
+
+describe("Dictation voice", () => {
+  it("remembers a chosen voice, and Automatic as none", () => {
+    const store = memoryStorage();
+    expect(readDictationVoice(store)).toBeUndefined();
+    writeDictationVoice("com.apple.voice.enhanced.es-ES.Monica", store);
+    expect(readDictationVoice(store)).toBe("com.apple.voice.enhanced.es-ES.Monica");
+    writeDictationVoice(undefined, store);
+    expect(readDictationVoice(store)).toBeUndefined();
   });
 });
 

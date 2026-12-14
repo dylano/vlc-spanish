@@ -281,3 +281,8 @@
 .bottomNote {
   margin: 4px 0 0;
 }
+
+/* Dictation voice: the What's new row's look, spaced like a section. */
+.voiceRow {
+  margin-top: 34px;
+}
