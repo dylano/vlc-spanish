@@ -35,6 +35,31 @@ export interface DictationCheck {
   said: DictationPiece[];
 }
 
+/**
+ * One word of a sentence's shape, the hint after a second replay (board L2 on
+ * the Dictation mockups): how many letters it has, and any ¿ ¡ before it or
+ * ? ! after it, which say what kind of sentence it is without giving words away.
+ * Other punctuation is left out.
+ */
+export interface ShapeWord {
+  letters: number;
+  before?: string;
+  after?: string;
+}
+
+export function sentenceShape(sentence: string): ShapeWord[] {
+  return sentence
+    .trim()
+    .split(/\s+/)
+    .map((word) => {
+      const letters = word.normalize("NFC").match(/[\p{L}\p{N}]/gu)?.length ?? 0;
+      const before = /^[¿¡]+/.exec(word)?.[0];
+      const after = /[?!]+$/.exec(word.replace(/[.,;:"'’”»)]+$/, ""))?.[0];
+      return { letters, ...(before ? { before } : {}), ...(after ? { after } : {}) };
+    })
+    .filter((word) => word.letters > 0);
+}
+
 /** A word as compared: lowercase, without the punctuation around it. */
 function wordKey(word: string): string {
   return word

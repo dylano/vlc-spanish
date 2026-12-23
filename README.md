@@ -344,9 +344,16 @@ into components.
   (_¿Comprarás el helado? / Sí, lo compraré…_): they need two speakers, and one voice reading both
   sounds like talking to oneself (decided 2026-12-11). Two voices were considered, but browsers
   don't say which voice is male or female, and the voices differ on every phone. A large Play stands where the prompt would
-  be, since the sound is the question; beside it, how often it has played and **Slower** (0.6×,
-  picked by ear on a voice test page while it was built). It plays once on arrival (Safari waits for a first tap) and
-  again as often as asked, which costs nothing. Tapping Play keeps the keyboard up. After Submit, as
+  be, since the sound is the question; beside it, how often it has played and **Slower**. Each Slower is a
+  notch below the last, 0.6× then 0.45× then 0.35×, where it stays and the pill reads **Slowest**
+  (`SLOWER_RATES` in `src/app/speech.ts`; the first picked by ear on a voice test page while it was
+  built, the steps added 2026-12-23). Play, and Play again after Submit, keep the speed Slower last
+  set, so a slowed sentence stays slow; each new sentence starts at normal speed. It plays once on arrival (Safari waits for a first tap) and
+  again as often as asked, which costs nothing. Tapping Play keeps the keyboard up. The second
+  replay asked for, by Play or Slower, shows the sentence's **shape** (board L2): Play shrinks and
+  one rule per word appears above the answer, about as long as the word typed, with any ¿ ¡ ? !
+  kept (`sentenceShape`). It tells how many words to listen for when the speech runs them
+  together, at the cost of giving a left-out word away, so it only comes once the learner is stuck. After Submit, as
   in Translate, **You wrote** sits above **What was said**, each difference picked out
   (`checkDictation` in `src/lib/sentences/dictation.ts`): in what was said, a word left out or
   misheard is shaded red and a missed accent amber; in what was typed, a word that wasn't said is

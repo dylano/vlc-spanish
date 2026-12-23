@@ -1,15 +1,23 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import Button from "../../app/Button.tsx";
 import SessionShell from "../../app/SessionShell.tsx";
-import { SLOWER_RATE, speakSpanish, stopSpeaking } from "../../app/speech.ts";
-import { checkDictation, type DictationPiece } from "../../lib/sentences/dictation.ts";
+import { SLOWER_RATES, speakSpanish, stopSpeaking } from "../../app/speech.ts";
+import {
+  checkDictation,
+  sentenceShape,
+  type DictationPiece,
+  type ShapeWord,
+} from "../../lib/sentences/dictation.ts";
 import styles from "../QuizScreen.module.css";
 import { VERDICT, type ExerciseProps } from "./shared.ts";
 
 /**
  * Hear a Spanish sentence and write it down (boards L1 and R2 on the Dictation
- * mockups). It plays once on arrival and again whenever asked, at normal speed
- * or Slower, as often as wanted. After Submit, what was typed and what was said
+ * mockups). It plays once on arrival and again whenever asked, as often as
+ * wanted; each Slower is a notch slower than the last, and Play keeps whatever
+ * speed Slower last set (2026-12-23).
+ * The second replay asked for shows the sentence's shape, one rule per word
+ * (L1 turning into L2, 2026-12-23). After Submit, what was typed and what was said
  * sit one above the other, as in Translate a sentence, with each difference
  * picked out. There is exactly one right answer, so there is a verdict; but like
  * a translation nothing is scheduled (decided 2026-12-11).
@@ -22,6 +30,14 @@ export default function DictationExercise({ card, position, label, onDone }: Exe
   const [submitted, setSubmitted] = useState(false);
   const [plays, setPlays] = useState(0);
   const [speaking, setSpeaking] = useState(false);
+  // Replays asked for, by Play or Slower, once the sentence has been heard: the
+  // play on arrival is not one, nor the tap that starts it when the browser
+  // would not speak before a touch.
+  const [replays, setReplays] = useState(0);
+  // Slower presses so far: the next one plays at SLOWER_RATES[slowed], or the last.
+  const [slowed, setSlowed] = useState(0);
+  const shape = useMemo(() => sentenceShape(sentence.es), [sentence.es]);
+  const shaped = replays >= 2 && !submitted;
   const check = useMemo(() => checkDictation(answer, sentence.es), [answer, sentence.es]);
   const compareRef = useRef<HTMLDivElement>(null);
 
@@ -39,8 +55,19 @@ export default function DictationExercise({ card, position, label, onDone }: Exe
   }, [submitted]);
 
   function play(rate: number) {
+    if (plays > 0) setReplays((count) => count + 1);
     say(sentence.es, rate, setSpeaking, setPlays);
   }
+
+  function playSlower() {
+    setSlowed((count) => count + 1);
+    play(SLOWER_RATES[Math.min(slowed, SLOWER_RATES.length - 1)]);
+  }
+
+  // Once the slowest has played, another press plays it again.
+  const slowest = slowed >= SLOWER_RATES.length;
+  // What Play replays at: normal until Slower is pressed, then the last notch played.
+  const rate = slowed === 0 ? 1 : SLOWER_RATES[Math.min(slowed - 1, SLOWER_RATES.length - 1)];
 
   function submit(event?: FormEvent) {
     event?.preventDefault();
@@ -67,14 +94,12 @@ export default function DictationExercise({ card, position, label, onDone }: Exe
       type="button"
       className={styles.listenPill}
       onMouseDown={keepKeyboard}
-      onClick={() => {
-        play(SLOWER_RATE);
-      }}
+      onClick={playSlower}
     >
       <svg className={styles.listenPillIcon} viewBox="0 0 20 20" aria-hidden="true">
         <path d="M3 14h14M5 14a5 5 0 0 1 10 0M10 9v2.5" />
       </svg>
-      Slower
+      {slowest ? "Slowest" : "Slower"}
     </button>
   );
 
@@ -106,7 +131,7 @@ export default function DictationExercise({ card, position, label, onDone }: Exe
               type="button"
               className={styles.listenPill}
               onClick={() => {
-                play(1);
+                play(rate);
               }}
             >
               <svg className={styles.listenPillIcon} viewBox="0 0 20 20" aria-hidden="true">
@@ -117,14 +142,14 @@ export default function DictationExercise({ card, position, label, onDone }: Exe
             {slower}
           </div>
         ) : (
-          <div className={styles.listen}>
+          <div className={`${styles.listen} ${shaped ? styles.listenCompact : ""}`}>
             <button
               type="button"
               className={`${styles.playButton} ${speaking ? styles.playButtonOn : ""}`}
               aria-label="Play the sentence"
               onMouseDown={keepKeyboard}
               onClick={() => {
-                play(1);
+                play(rate);
               }}
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -145,6 +170,8 @@ export default function DictationExercise({ card, position, label, onDone }: Exe
             </div>
           </div>
         )}
+
+        {shaped ? <Shape words={shape} /> : null}
 
         {submitted ? (
           <div ref={compareRef} className={styles.compare} role="status">
@@ -259,6 +286,34 @@ function Marked({ pieces }: { pieces: DictationPiece[] }) {
         );
       })}
     </>
+  );
+}
+
+/**
+ * The sentence's shape: a rule per word, as long as the word would be typed,
+ * with any ¿ ¡ ? ! kept. It says how many words to listen for, which helps when
+ * the speech runs them together, at the cost of giving a left-out word away.
+ */
+function Shape({ words }: { words: ShapeWord[] }) {
+  // Instrument Serif's lowercase averages 0.37em a letter (measured 2026-12-23);
+  // a one-letter word (a, y) still needs a rule long enough to see.
+  const LETTER_WIDTH = 0.37;
+  const MIN_RULE = 0.6;
+  return (
+    <div className={styles.shape}>
+      <span className="visually-hidden">{`${words.length} words`}</span>
+      {words.map((word, index) => (
+        // eslint-disable-next-line react/no-array-index-key -- a fixed sentence, never reordered
+        <span key={index} className={styles.shapeWord} aria-hidden="true">
+          {word.before}
+          <span
+            className={styles.shapeRule}
+            style={{ width: `${Math.max(MIN_RULE, word.letters * LETTER_WIDTH)}em` }}
+          />
+          {word.after}
+        </span>
+      ))}
+    </div>
   );
 }
 

@@ -823,6 +823,61 @@
   stroke-linejoin: round;
 }
 
+/* After a second replay (board L2): Play shrinks to make room for the shape,
+   with the count and Slower beside it in one row. */
+.listenCompact {
+  gap: 14px;
+}
+
+.listenCompact .playButton {
+  width: 56px;
+  height: 56px;
+}
+
+.listenCompact .playButton svg {
+  width: 24px;
+  height: 24px;
+}
+
+.listenCompact .listenSide {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.listenCompact .listenState {
+  font-size: 1.125rem;
+}
+
+/* The sentence's shape: a rule per word in the answer's own face and size, so
+   each is about as long as the word typed. */
+.shape {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 0.45em;
+  margin-top: 26px;
+  font-family: var(--serif);
+  font-size: 1.625rem;
+  line-height: 1;
+  color: var(--muted);
+}
+
+.shapeWord {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.shapeRule {
+  display: inline-block;
+  height: 2px;
+  margin-bottom: 0.12em;
+  background: currentColor;
+  opacity: 0.55;
+}
+
 .listenAgain {
   display: flex;
   flex-wrap: wrap;
