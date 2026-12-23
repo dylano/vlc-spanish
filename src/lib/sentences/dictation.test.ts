@@ -9,7 +9,7 @@ import {
   type Exercise,
   type QuizConfig,
 } from "../session.ts";
-import { checkDictation, type DictationPiece } from "./dictation.ts";
+import { checkDictation, sentenceShape, type DictationPiece } from "./dictation.ts";
 
 /** The marked words only, as "word:mark". */
 const words = (pieces: DictationPiece[]) =>
@@ -89,6 +89,34 @@ describe("checkDictation", () => {
     expect(check.result).toBe("wrong");
     expect(check.given).toEqual([]);
     expect(words(check.said)).toEqual(["Ya:missed", "hemos:missed", "cenado.:missed"]);
+  });
+});
+
+describe("sentenceShape", () => {
+  it("gives each word its letter count, accents and ñ as one letter", () => {
+    expect(sentenceShape("Mi cuñada no ha vuelto.")).toEqual([
+      { letters: 2 },
+      { letters: 6 },
+      { letters: 2 },
+      { letters: 2 },
+      { letters: 6 },
+    ]);
+  });
+
+  it("keeps the marks of a question or an exclamation, and drops the rest", () => {
+    expect(sentenceShape("¿Qué harás, Ana?")).toEqual([
+      { letters: 3, before: "¿" },
+      { letters: 5 },
+      { letters: 3, after: "?" },
+    ]);
+    expect(sentenceShape("¡Qué bien!")).toEqual([
+      { letters: 3, before: "¡" },
+      { letters: 4, after: "!" },
+    ]);
+  });
+
+  it("leaves out punctuation that stands alone", () => {
+    expect(sentenceShape("Sí — claro.")).toEqual([{ letters: 2 }, { letters: 5 }]);
   });
 });
 

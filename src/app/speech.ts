@@ -15,8 +15,12 @@ export interface VoiceLike {
   default?: boolean;
 }
 
-/** Dictation's Slower: picked by ear on the Voice Test page (2026-12-11). */
-export const SLOWER_RATE = 0.6;
+/**
+ * Dictation's Slower, a notch further down with each press (2026-12-23), then
+ * staying at the last. The first was picked by ear on the Voice Test page
+ * (2026-12-11); below the last, voices start to drag and smear.
+ */
+export const SLOWER_RATES = [0.6, 0.45, 0.35] as const;
 
 /** Whether this browser can speak at all. */
 export function speechSupported(): boolean {
